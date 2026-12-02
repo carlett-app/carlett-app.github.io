@@ -296,6 +296,7 @@ table.t .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap
 .tq-pc{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line-2);border-radius:999px;padding:6px 14px;font:500 13px var(--font);background:var(--surface)}
 .tq-pc .d{width:9px;height:9px;border-radius:50%;background:var(--ok)}
 .tq-pc.off .d{background:var(--danger)}.tq-pc.off{color:var(--danger);border-color:var(--danger)}
+.tq-pc.nit .d{background:#9aa0a6}.tq-pc.nit{color:#6b7178}
 .tq-big{display:flex;align-items:center;gap:16px;border-radius:18px;padding:16px 20px;margin-bottom:18px;font:700 20px var(--font);background:rgba(39,163,91,.14);color:var(--ok)}
 .tq-big .e{font-size:46px;line-height:1}.tq-big small{display:block;font:500 13px var(--font);opacity:.8}
 .tq-big.bad{background:rgba(217,58,58,.15);color:var(--danger)}
@@ -1885,7 +1886,7 @@ function renderCRM(){
 // ---------------- ACCESSOS (Albert 02/12/2026: «totes les opcions, 1,2,3,4»): registre de cada accés, alertes, tancar sessió i bloquejar. Només DIRECCIÓ ----------------
 // L'app apunta: login, obertura (com a molt 1 cop cada 30 min per aparell) i login_fallit, via la funció «registre-acces» (la IP la posa el servidor).
 // La ciutat/país els omple el PC amb la base DB-IP (fora de línia). Tancar sessió: perfiles.sessio_revocada_at; l'app ho mira en obrir-se i cada 3 min.
-var AC=[],AC_PERF=[],AC_OK=false,AC_US={},AC_CONF={},AC_F={u:"",d:"7"},AC_V="v50";
+var AC=[],AC_PERF=[],AC_OK=false,AC_US={},AC_CONF={},AC_F={u:"",d:"7"},AC_V="v51";
 function acSb(){return api&&api.sb?api.sb:null}
 function acAparell(){try{var a=localStorage.getItem("crAparell");if(!a){a=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():(Date.now().toString(36)+Math.random().toString(36).slice(2));localStorage.setItem("crAparell",a)}return a}catch(e){return null}}
 function acInfo(){var u=navigator.userAgent||"";var mob=/Mobi|Android|iPhone|iPad/i.test(u);
@@ -2415,8 +2416,11 @@ function renderTasques(){
   var now=new Date();
   $("tqData").textContent=now.toLocaleDateString("ca-ES",{weekday:"long",day:"numeric",month:"long"});
   var pc=$("tqPc"),pt=$("tqPcT"),b=TQ_PC&&TQ_PC.batec?new Date(TQ_PC.batec):null,mins=b?Math.round((now-b)/60000):null;
-  var off=!b||mins>6;pc.classList.toggle("off",off);
-  pt.textContent=!b?"Sense dades del PC":off?"PC sense senyal des de les "+tqHM(b):"PC connectat · "+tqHM(b);
+  // v51: la tasca «Estat tasques app» passa cada 5 min de 6:00 a 21:00. De nit (21:05-6:00), si l'últim senyal és de després de les 20:55 i de fa menys de 10 h, és pausa de nit (gris), no avaria.
+  var hm=function(d){return d.getHours()*60+d.getMinutes()},nitM=function(m){return m>=1265||m<360};
+  var pausa=!!b&&mins>6&&nitM(hm(now))&&(hm(b)>=1255||nitM(hm(b)))&&mins<600;
+  var off=!b||(mins>6&&!pausa);pc.classList.toggle("off",off);pc.classList.toggle("nit",pausa);
+  pt.textContent=!b?"Sense dades del PC":pausa?"PC en pausa de nit · últim senyal "+tqHM(b):off?"PC sense senyal des de les "+tqHM(b):"PC connectat · "+tqHM(b);
   var viu=TQ.filter(function(t){return t.estat!=="desactivada"});
   var avui=viu.filter(function(t){return t.grup!=="sempre"&&t.estat!=="avui_no"}).sort(function(a,c){return tqMin(a.hora)-tqMin(c.hora)||a.ordre-c.ordre});
   var sempre=viu.filter(function(t){return t.grup==="sempre"}).sort(function(a,c){return a.ordre-c.ordre});
