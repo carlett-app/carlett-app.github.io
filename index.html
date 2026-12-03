@@ -290,6 +290,7 @@ table.t .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap
 .hours .val{font-size:10px;color:var(--fg)}
 @media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
 .aviso-cli{display:flex;gap:8px;align-items:flex-start;margin:10px 0;padding:10px 12px;border-radius:12px;border:1.5px solid var(--warn);background:color-mix(in srgb,var(--warn) 12%,transparent);color:var(--warn);font-weight:600;font-size:14px;line-height:1.35}.aviso-mini{margin-top:3px;font-size:12px;font-weight:600;color:var(--warn)}
+.txc{display:flex;gap:12px;align-items:center;margin-top:10px;padding:12px 14px;border-radius:14px;background:var(--ok-soft);border:2px solid var(--ok);color:var(--fg)}.txc .dot,.pfs .dot{flex:none;width:26px;height:26px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.35)}.txc .tx{flex:1;min-width:0}.txc .big{font-size:17px;font-weight:700;color:var(--ok);line-height:1.25}.txc .sm{font-size:13px;opacity:.85;margin-top:2px}.txc .btn{flex:none}.txtag{display:inline-block;margin-left:6px;font-size:12px;font-weight:700;padding:1px 8px;border-radius:999px;background:var(--ok-soft);color:var(--ok)}@media (max-width:520px){.txc{flex-wrap:wrap}.txc .btn{width:100%}}
 .stk{display:inline-block;margin-top:3px;font-size:12px;font-weight:600;padding:1px 8px;border-radius:999px;border:1px solid currentColor}.stk.ok{color:var(--ok)}.stk.low{color:var(--warn)}.stk.no{color:var(--danger)}.results .row.off{opacity:.55}
 /* ---- Tasques automàtiques (només Albert) ---- */
 .tq-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:14px}
@@ -844,6 +845,11 @@ function supabaseApi(){
     lineas:function(id){return sb.from("pedido_lineas").select("*").eq("pedido_id",id).order("pos").then(chk)},
     crearDir:function(o){return sb.rpc("crear_direccion",{p_cliente:o.cliente,p_nombre:o.nombre||"",p_direccion:o.direccion,p_cp:o.cp,p_poblacion:o.poblacion,p_provincia:o.provincia||""}).then(chk).then(function(d){return Array.isArray(d)?d[0]:d})},
     direccion:function(id){return sb.from("direcciones").select("*").eq("id",id).maybeSingle().then(chk)},
+    fsPend:function(cli){var q=sb.from("fs_pendientes").select("serie,numero,fecha,entrega,referencia,observaciones,total,estado,cliente_codigo,cliente_nombre,fs_pendientes_lineas(pos,articulo_codigo,descripcion,unidades,pendientes,precio,dto_pct)");if(cli!=null)q=q.eq("cliente_codigo",cli);return q.order("cliente_codigo").order("fecha").then(chk)},
+    servirPend:function(cli,serie,num,cv){return sb.rpc("servir_pendent_ara",{p_cliente:cli,p_serie:serie,p_numero:num,p_canvis:cv||[]}).then(chk).then(function(d){return Array.isArray(d)?d[0]:d})},
+    pendPedido:function(id,ll){return sb.rpc("pendents_pedido",{p_id:id,p_pend:ll}).then(chk)},
+    stockTextil:function(){return sb.rpc("stock_textil").then(chk).catch(function(){return []})},
+    canviTextil:function(id,ll){return sb.rpc("canvi_textil_pedido",{p_id:id,p_canvis:ll}).then(chk)},
     validar:function(id,uid){return sb.from("pedidos").update({estado:"validado",validado_por:uid,validado_en:new Date().toISOString()}).eq("id",id).eq("estado","pendiente").select("id").then(chk).then(function(d){if(!d||!d.length)throw {message:"no se ha validado (sin permiso o ya estaba validado)"};return d})},
     pendientes:function(id){return sb.from("pedido_pendiente").select("articulo_codigo,unidades,factusol_b,estado").eq("pedido_id",id).then(chk)},
     cancelar:function(id,m){return sb.rpc("cancelar_pedido",{p_id:id,p_motivo:m||null}).then(chk)},
@@ -1886,7 +1892,7 @@ function renderCRM(){
 // ---------------- ACCESSOS (Albert 02/12/2026: «totes les opcions, 1,2,3,4»): registre de cada accés, alertes, tancar sessió i bloquejar. Només DIRECCIÓ ----------------
 // L'app apunta: login, obertura (com a molt 1 cop cada 30 min per aparell) i login_fallit, via la funció «registre-acces» (la IP la posa el servidor).
 // La ciutat/país els omple el PC amb la base DB-IP (fora de línia). Tancar sessió: perfiles.sessio_revocada_at; l'app ho mira en obrir-se i cada 3 min.
-var AC=[],AC_PERF=[],AC_OK=false,AC_US={},AC_CONF={},AC_F={u:"",d:"7"},AC_V="v51";
+var AC=[],AC_PERF=[],AC_OK=false,AC_US={},AC_CONF={},AC_F={u:"",d:"7"},AC_V="v52b";
 function acSb(){return api&&api.sb?api.sb:null}
 function acAparell(){try{var a=localStorage.getItem("crAparell");if(!a){a=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():(Date.now().toString(36)+Math.random().toString(36).slice(2));localStorage.setItem("crAparell",a)}return a}catch(e){return null}}
 function acInfo(){var u=navigator.userAgent||"";var mob=/Mobi|Android|iPhone|iPad/i.test(u);
@@ -2556,6 +2562,10 @@ function detalle(p){
       ac.appendChild(el("p","hint","Puedes modificarlo o cancelarlo mientras Carlett no lo haya validado."));
     }
     if(isOficina&&p.estado==="pendiente"&&!isValidador){ac.appendChild(el("p","hint","Solo Albert y Aracely pueden validar o rechazar pedidos."))}
+    var cvP=canvisDe(p),cvK=Object.keys(cvP);if(cvK.length){var cvB=el("div","txc");cvB.style.background="var(--warn-soft)";cvB.style.borderColor="var(--warn)";cvB.appendChild(colorDot(cvK[0]));var cvT=el("div","tx");cvT.appendChild(el("div","big","🔁 Cambio de textil"));cvT.lastChild.style.color="var(--warn)";cvK.forEach(function(k){cvT.appendChild(el("div",null,NUM.format(cvP[k])+" × "+nomArt(k)))});if(isOficina)cvT.appendChild(el("div","sm","Avisar al almacén: desmontar el color con más stock y poner este textil. El albarán no lo dice."));cvB.appendChild(cvT);b.insertBefore(cvB,splitBox)}
+    var pA=pendDe(p),fsBox=el("div");b.insertBefore(fsBox,splitBox);
+    if(isValidador&&p.estado==="pendiente")fsPendCli(p.cliente_codigo,true).then(function(pp){if(pp&&pp.length)fsBox.appendChild(taulaPendFS(pp,{marca:pA,valida:true,prev:(ls||[]).reduce(function(m,l){var k=String(l.articulo_codigo).toUpperCase();m[k]=(m[k]||0)+(+l.unidades||0);return m},{}),cv:canvisDe(p)}));else if(Object.keys(pA).length)fsBox.appendChild(pendAfegitsTxt(pA))});
+    else if(Object.keys(pA).length)fsBox.appendChild(pendAfegitsTxt(pA));
     if(isValidador&&p.estado==="pendiente"){
       var rj=el("button","btn danger","Rechazar");rj.type="button";
       rj.addEventListener("click",function(){prompt2(b,function(m){api.rechazar(p.id,m).then(function(){toast("Pedido rechazado");closeSheet();refresh()}).catch(fail)})});
@@ -2574,7 +2584,82 @@ function prompt2(b,cb){
   var go=el("button","btn danger","Confirmar rechazo");go.type="button";go.style.marginTop="10px";go.addEventListener("click",function(){var m=ta.value.trim();if(!m){ta.focus();return}go.disabled=true;cb(m)});w.appendChild(go);
   b.insertBefore(w,b.querySelector(".actions"));ta.focus();
 }
-function bloquePend(items,previo){
+/* v52 · Pedidos pendientes de FactuSOL (Albert 03/12/2026): el agente (o la oficina) ve el detalle al elegir cliente y marca «Añadir a este pedido»
+   (serie 1 y 2, también con entrega futura: solo se avisa). Albert y Aracely validan lo que ha puesto el agente. */
+var FSP={};
+function fsPendCli(cod,fresc){if(!api||!api.fsPend||cod==null)return Promise.resolve([]);var o=FSP[cod];if(!o||fresc||Date.now()-o.t>300000){o=FSP[cod]={t:Date.now(),p:api.fsPend(cod).catch(function(){return []})}}return o.p}
+function ddmm(s){if(!s)return "";var a=String(s).slice(0,10).split("-");return a.length===3?a[2]+"/"+a[1]+"/"+a[0].slice(2):String(s)}
+function esFutura(s){if(!s)return false;var d=new Date();var h=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");return String(s).slice(0,10)>h}
+function stockTxtCod(cod){var s=stockOf(cod);if(!s)return "—";return s.mas?"más de 10":NUM.format(Math.max(0,s.d))}
+function pendDe(p){var j=p&&p.pendientes_afegits,m={};if(typeof j==="string"){try{j=JSON.parse(j)}catch(e){j=null}}(j||[]).forEach(function(x){if(x&&x.serie&&x.numero)m[x.serie+"-"+x.numero]=1});return m}
+function pendKeys(){return order&&order.pend?Object.keys(order.pend):[]}
+function pendAfegitsTxt(m){return el("div","aviso-cli","Pedidos pendientes añadidos por el agente: "+Object.keys(m).map(function(k){return k}).join(", ")+" (se envía lo que tenga stock al pasar a FactuSOL).")}
+// 03/12 v52b: estat per línia dels pedidos pendents (Albert 20:20): mateix càlcul d'estoc + canvi de textil que les línies noves, sense comptar dues vegades
+var PF_MOD={LETT800M:"COMFORT MOVE",LETT800P:"COMFORT PRO",LETT800:"COMFORT",LETT900P:"COMFORT ASSIST",LETT830:"LETT GO",LETT910:"LETT RIDE",LETT710:"LETT WALK"},PF_COL={S1:"Volcano",S2:"Ruby",S3:"Ice",S4:"Moon",S5:"Pine",S6:"Marine"};
+function pfModel(k){return String(k||"").toUpperCase().match(/^(LETT800M|LETT800P|LETT800|LETT900P|LETT830|LETT910|LETT710)-(S\d)$/)}
+function pfLinia(l){var k=String(l.articulo_codigo||"").toUpperCase(),m=pfModel(k),d=el("div","pfl"),u=+l.pendientes||0;
+  if(m){d.appendChild(el("span",null,PF_MOD[m[1]]+" · "));d.appendChild(colorDot(k));d.appendChild(el("span",null," "+(PF_COL[m[2]]||m[2])+" · "+NUM.format(u)+" ud"+(u===1?"":"s")))}
+  else d.appendChild(el("span",null,(l.descripcion||nomArt(k))+" · "+NUM.format(u)+" ud"+(u===1?"":"s")));
+  return d}
+function pfIni(B,k){if(k in B.s)return;var s=stockOf(k);if(!s){B.s[k]=null;B.t[k]=0;return}
+  var d=s.mas?Math.max(s.d,11):Math.max(0,s.d),q=B.prev?(+B.prev[k]||0):udsPedidas(k),cv=Math.min(B.prev?(+(B.cv||{})[k]||0):canviDe(k),Math.max(0,q-d));
+  B.s[k]=Math.max(0,d-Math.max(0,q-cv));B.t[k]=pfModel(k)?Math.max(0,(+TXT[k]||0)-cv):0}
+function pfEval(B,l){var k=String(l.articulo_codigo).toUpperCase(),u=+l.pendientes||0;pfIni(B,k);
+  if(B.s[k]===null)return {k:k,u:u,s:0,t:0,no:0,nd:true};
+  var a=Math.min(u,B.s[k]),t=Math.min(u-a,B.t[k]);return {k:k,u:u,s:a,t:t,no:u-a-t}}
+function pfUsa(B,e){if(e.nd)return;B.s[e.k]-=e.s;B.t[e.k]-=e.t}
+function pfEstat(e){var g="#1a7f37",r="#b42318",o="#b45309";
+  if(e.nd)return ["",""];
+  if(e.s===e.u)return ["🟢 Hay stock",g];
+  if(!e.no&&!e.s)return ["🟢 Con cambio de textil",g];
+  if(!e.no)return ["🟢 "+NUM.format(e.s)+" con stock + "+NUM.format(e.t)+" con cambio de textil",g];
+  if(e.no===e.u)return ["🔴 Sin stock",r];
+  return ["🟠 Se envían "+NUM.format(e.s+e.t)+(e.t?" (con cambio de textil)":"")+"; "+NUM.format(e.no)+(e.no===1?" sigue pendiente":" siguen pendientes"),o]}
+function pfResum(es){var y=es.length,x=es.filter(function(e){return e.s+e.t>0}).length,tot=es.every(function(e){return e.nd||!e.no});
+  if(!y)return "";if(!x)return "Ahora no hay stock: todo sigue pendiente.";if(tot&&x===y)return "Se envía todo.";if(x===y)return "Se envía una parte de cada línea; el resto sigue pendiente.";
+  return "Se envían "+x+" de "+y+" líneas; el resto sigue pendiente."}
+function taulaPendFS(pp,o){o=o||{};
+  var w=el("div","aviso-cli");w.style.cssText="display:block;margin:12px 0";
+  w.appendChild(el("b",null,(o.todos?"Pedidos pendientes en FactuSOL":"Pedidos pendientes de este cliente")+" ("+pp.length+")"));
+  if(o.valida){var n=Object.keys(o.marca||{}).length;w.appendChild(el("div",null,n?"El agente ha añadido "+n+" a este pedido (marcados con ✔).":"El agente no ha añadido ninguno a este pedido."))}
+  var B={s:{},t:{},prev:o.prev||null,cv:o.cv||null},cp={};
+  pp.forEach(function(x){var ls=(x.fs_pendientes_lineas||[]).filter(function(l){return +l.pendientes>0&&String(l.articulo_codigo||"").toUpperCase()!==PORTES_COD}).sort(function(a,b){return a.pos-b.pos});var k=x.serie+"-"+x.numero;
+    var box=el("div");box.style.cssText="margin-top:10px;padding-top:8px;border-top:1px solid rgba(0,0,0,.12)";
+    var h=el("div",null,(o.marca&&o.marca[k]?"✔ ":"")+"Pedido "+k+" · "+ddmm(x.fecha)+(+x.estado===1?" · servido en parte":""));h.style.fontWeight="600";box.appendChild(h);
+    if(x.entrega){var en=el("div",null,"Entrega prevista "+ddmm(x.entrega)+(esFutura(x.entrega)?" (todavía no ha llegado la fecha)":""));en.style.cssText="font-weight:700;"+(esFutura(x.entrega)?"color:#b45309":"");box.appendChild(en)}
+    if(o.todos)box.appendChild(el("div","hint",x.cliente_codigo+" · "+(x.cliente_nombre||"")));
+    var es=ls.map(function(l){return pfEval(B,l)}),tria=(o.sel&&o.sel[k])||(o.marca&&o.marca[k]);
+    var ul=el("div");ul.style.cssText="margin:4px 0 0";
+    ls.forEach(function(l,i){var r=el("div");r.style.cssText="display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;padding:3px 0";var d=pfLinia(l);d.style.cssText="display:flex;align-items:center;gap:4px";d.querySelectorAll(".dot").forEach(function(x){var s=x.style;s.width="16px";s.height="16px";s.borderRadius="50%";s.border="2px solid #fff";s.boxShadow="0 0 0 1px rgba(0,0,0,.35)";s.flex="none";s.display="inline-block"});r.appendChild(d);
+      var st=pfEstat(es[i]);if(st[0]){var s=el("span",null,st[0]);s.style.cssText="font-weight:700;color:"+st[1];r.appendChild(s)}ul.appendChild(r)});
+    box.appendChild(ul);
+    if(tria)es.forEach(function(e){pfUsa(B,e);if(e.t>0)cp[e.k]=(cp[e.k]||0)+e.t});
+    var rs=pfResum(es);if(rs&&ls.length){var rr=el("div",null,rs);rr.style.cssText="margin-top:6px;font-weight:600";box.appendChild(rr)}
+    if(es.some(function(e){return e.t>0}))box.appendChild(el("div","hint","🔁 Las unidades «con cambio de textil» las prepara el almacén en este color. El albarán no lo dice."));
+    if(o.sel&&ls.length){var lb=el("label");lb.style.cssText="display:flex;gap:8px;align-items:center;margin-top:6px;font-weight:600";var cb=document.createElement("input");cb.type="checkbox";cb.style.cssText="width:24px;height:24px;flex:none";cb.checked=!!o.sel[k];
+      cb.addEventListener("change",function(){if(cb.checked)o.sel[k]=1;else delete o.sel[k];if(typeof saveDraft==="function")saveDraft();repintaPendFS()});
+      lb.appendChild(cb);lb.appendChild(el("span",null,"Añadir a este pedido"+(esFutura(x.entrega)?" (entrega prevista "+ddmm(x.entrega)+")":"")));box.appendChild(lb)}
+    if((o.valida||o.sel)&&isValidador&&SERVIR_ARA&&ls.length&&es.some(function(e){return e.s+e.t>0})){var sb2=el("button","btn ok","Enviar ahora lo que hay");sb2.type="button";sb2.style.marginTop="8px";
+      sb2.addEventListener("click",function(){if(!confirm2(sb2,"Enviar ahora lo que hay"))return;sb2.disabled=true;
+        var cv=[];es.forEach(function(e){if(e.t>0)cv.push({articulo:e.k,unidades:e.t})});
+        api.servirPend(x.cliente_codigo,x.serie,x.numero,cv).then(function(r){toast("Hecho: se crea el albarán con lo que hay (pedido app nº "+((r&&r.numero)||"")+"). El resto sigue pendiente.");sb2.textContent="✔ Enviado"},function(e){sb2.disabled=false;toast("No se ha podido: "+((e&&e.message)||e))})});
+      box.appendChild(sb2)}
+    w.appendChild(box)});
+  if(o.sel){order.canvisPend=cp;w.appendChild(el("div","hint","Lo marcado se envía con este pedido cuando Carlett lo valide: solo las líneas en verde. El resto sigue pendiente."))}
+  return w}
+function pintaPendFS(c,av){var bx=$("pendFS");if(!bx){bx=el("div");bx.id="pendFS";av.after(bx)}
+  if(!c){bx.textContent="";bx.dataset.cli="";bx._pp=null;return}
+  if(!order.pend)order.pend={};
+  if(bx.dataset.cli===String(c.codigo))return;bx.dataset.cli=String(c.codigo);bx.textContent="";bx._pp=null;
+  fsPendCli(c.codigo).then(function(pp){if(bx.dataset.cli!==String(c.codigo)||!order)return;bx.textContent="";pp=pp||[];
+    var ks={};pp.forEach(function(x){ks[x.serie+"-"+x.numero]=1});Object.keys(order.pend||{}).forEach(function(k){if(!ks[k])delete order.pend[k]});
+    bx._pp=pp;repintaPendFS()})}
+function repintaPendFS(){var bx=$("pendFS");if(!bx||!bx._pp||!order)return;bx.textContent="";if(bx._pp.length)bx.appendChild(taulaPendFS(bx._pp,{sel:order.pend}));else order.canvisPend={}}
+function verTotsPendFS(){if(!api||!api.fsPend)return;api.fsPend(null).then(function(pp){closeSheet();sheet(function(b){
+  var tot=0;(pp||[]).forEach(function(x){tot+=+x.total||0});
+  b.appendChild(el("h3",null,"Pedidos pendientes en FactuSOL"));b.appendChild(el("p","hint",(pp||[]).length+" pedidos · "+eur(tot)+" · serie 1 y serie 2 (pendiente stock)"));
+  if(pp&&pp.length)b.appendChild(taulaPendFS(pp,{todos:true}));
+  var ac=el("div","actions");var cl=el("button","btn line","Cerrar");cl.type="button";cl.addEventListener("click",closeSheet);ac.appendChild(cl);b.appendChild(ac)})}).catch(fail)}function bloquePend(items,previo){
   var w=el("div","aviso-cli");w.style.cssText="display:block;margin:12px 0";
   w.appendChild(el("b",null,previo?"Este pedido se dividirá en dos:":"Pendiente de stock:"));
   var ul=document.createElement("ul");ul.style.cssText="margin:6px 0 0;padding-left:18px";
@@ -2592,7 +2677,7 @@ function promptCancel(b,cb){
 function failPed(e){var m=(e&&e.message)||"";if(/ya está validado/i.test(m)){toast(m);refresh();return}fail(e)}
 function editarPedido(p){
   return api.lineas(p.id).then(function(ls){
-    var o={cliente:p.cliente_codigo,direccion:p.direccion_id||"",lineas:[],obs:p.observaciones||"",chips:[],pago:p.forma_pago_pedida||"",editId:p.id,editNum:p.numero,editOrig:{}};
+    var o={cliente:p.cliente_codigo,direccion:p.direccion_id||"",lineas:[],obs:p.observaciones||"",chips:[],pago:p.forma_pago_pedida||"",editId:p.id,editNum:p.numero,editOrig:{},pend:pendDe(p),canvis:canvisDe(p)};
     ls.sort(function(a,b){return (a.pos||0)-(b.pos||0)}).forEach(function(l){
       var k=String(l.articulo_codigo).toUpperCase();
       if(k!==PORTES_COD)o.editOrig[k]=(o.editOrig[k]||0)+(+l.unidades||0);
@@ -2665,7 +2750,7 @@ function drawOrder(){
   var h1=$("pNuevo").querySelector("h1");if(h1)h1.textContent=order&&order.editId?"Modificar pedido #"+order.editNum:"Nuevo pedido";
   var c=order.cliente?CLI.find(function(x){return x.codigo===order.cliente}):null;
   $("cliPicked").hidden=!c;$("cliSearch").hidden=!!c;
-  var av=$("avisoCli");if(!av){av=el("div","aviso-cli");av.id="avisoCli";$("cliPicked").after(av)}av.hidden=!(c&&c.aviso);av.textContent=c&&c.aviso?"⚠ "+c.aviso:"";
+  var av=$("avisoCli");if(!av){av=el("div","aviso-cli");av.id="avisoCli";$("cliPicked").after(av)}av.hidden=!(c&&c.aviso);av.textContent=c&&c.aviso?"⚠ "+c.aviso:"";pintaPendFS(c,av);
   ["secDir","secLin","secObs"].forEach(function(s){$(s).hidden=!c});
   if(c){
     var p=$("cliPicked");p.textContent="";
@@ -2754,7 +2839,7 @@ function searchArt(){
     var r=el("button","row");r.type="button";r.appendChild(thumbFor(a));
     var m=el("div","main");m.appendChild(el("div","t",a.descripcion));m.appendChild(el("div","m",a.codigo+(a.colores&&a.colores.length?" · "+a.colores.join(", "):"")));var sb0=stockBadge(a.codigo);if(sb0)m.appendChild(sb0);r.appendChild(m);var s0=stockOf(a.codigo),sin=s0&&!s0.mas&&s0.d<=0;
     var u=ultimo(a),ta=tarOf(a.codigo);var rr=el("div","r");if(ta){rr.appendChild(el("div","amt",eur(ta.t1)));rr.appendChild(el("div","hint",ta.especial?"precio especial":"tarifa 2026"))}else if(u){rr.appendChild(el("div","amt",eur(u.precio)));rr.appendChild(el("div","hint","último precio"))}r.appendChild(rr);
-    r.addEventListener("click",function(){if(sin)toast("Sin stock de "+a.codigo+": irá en un pedido pendiente");addLine(a)});box.appendChild(r);
+    r.addEventListener("click",function(){if(sin)toast((TXT[String(a.codigo).toUpperCase()]>0)?"Sin stock en este color: se puede preparar con cambio de textil (mira la línea)":"Sin stock de "+a.codigo+": irá en un pedido pendiente");addLine(a)});box.appendChild(r);
   });
 }
 var PORTES_COD="PORTES",PORTES_EUR=10,PORTES_SHOP=8,TCLI={};
@@ -2767,12 +2852,13 @@ function tarOf(cod){var k=String(cod||"").toUpperCase();var L=TAR[k]||[],b=null;
 function grupoTar(t){return t&&/SHOPPING/i.test(t.tarifa||"")?"S":"O"}
 // Stock: stock_app() = disponible (stock FactuSOL − pedidos de la app sin albarán). Agentes: máximo 10 + "+10". Sin dato = no se bloquea.
 var STK={},STK_AT=null;
-function setStock(rows){STK={};STK_AT=null;(rows||[]).forEach(function(x){STK[String(x.articulo_codigo).toUpperCase()]={d:+x.disponible||0,mas:!!x.mas_de_10,at:x.actualizado};if(x.actualizado&&(!STK_AT||x.actualizado>STK_AT))STK_AT=x.actualizado})}
+var TXT={};function loadTxt(){if(!api||!api.stockTextil)return;api.stockTextil().then(function(r){TXT={};(r||[]).forEach(function(x){TXT[String(x.articulo_codigo).toUpperCase()]=+x.posibles||0});if(order&&$("lines"))drawLines()})}
+function setStock(rows){setTimeout(loadTxt,0);STK={};STK_AT=null;(rows||[]).forEach(function(x){STK[String(x.articulo_codigo).toUpperCase()]={d:+x.disponible||0,mas:!!x.mas_de_10,at:x.actualizado};if(x.actualizado&&(!STK_AT||x.actualizado>STK_AT))STK_AT=x.actualizado})}
 function stockOf(cod){var k=String(cod||"").toUpperCase(),s=STK[k]||null;if(!s||!order||!order.editOrig||!order.editOrig[k])return s;var d=s.d+order.editOrig[k];return {d:d,mas:s.mas||(!isOficina&&d>10),at:s.at}}
 function stockTxt(s){return s.mas?"+10 en stock":s.d>0?NUM.format(s.d)+" en stock":"Sin stock"}
 function stockBadge(cod){var s=stockOf(cod);if(!s)return null;return el("span","stk "+(s.mas||s.d>10?"ok":s.d>0?"low":"no"),stockTxt(s))}
 function udsPedidas(cod){var k=String(cod).toUpperCase();return order?order.lineas.reduce(function(n,l){return n+(!esPortes(l)&&String(l.articulo).toUpperCase()===k?(+l.unidades||0):0)},0):0}
-function faltaStock(){var vistos={},res=[];if(!order)return res;order.lineas.forEach(function(l){if(esPortes(l))return;var k=String(l.articulo).toUpperCase();if(vistos[k])return;vistos[k]=1;var s=stockOf(k);if(!s||s.mas)return;var q=udsPedidas(k);if(q>s.d)res.push({cod:l.articulo,q:q,d:s.d})});return res}
+function faltaStock(){var vistos={},res=[];if(!order)return res;order.lineas.forEach(function(l){if(esPortes(l))return;var k=String(l.articulo).toUpperCase();if(vistos[k])return;vistos[k]=1;var s=stockOf(k);if(!s||s.mas)return;var q=udsPedidas(k),cv=canviDe(k),dd=Math.max(0,s.d)+cv;if(q>dd)res.push({cod:l.articulo,q:q,d:dd})});return res}
 setInterval(function(){if(uid&&api.stock)api.stock().then(function(r){if(r&&r.length){setStock(r);if(order&&$("lines"))drawLines()}})},600000);
 function artOf(cod){return ART.find(function(x){return x.codigo===cod})||null}
 function esPortes(l){return String(l.articulo).toUpperCase()===PORTES_COD}
@@ -2799,7 +2885,7 @@ function addLine(a){
   var ls=$("lines").querySelectorAll(".line:not(.portes)");var last=ls[ls.length-1];if(last){var f=last.querySelector("select")||last.querySelector("input[type=number]");if(f)f.focus({preventScroll:false})}
 }
 function drawLines(){
-  var box=$("lines");box.textContent="";
+  setTimeout(repintaPendFS,0);var box=$("lines");box.textContent="";
   if(!order.lineas.length){box.appendChild(el("div","muted small","Busca y añade los productos del pedido."));return}
   order.lineas.forEach(function(l,i){
     if(esPortes(l)){box.appendChild(portesLine(l));return}
@@ -2837,14 +2923,35 @@ function drawLines(){
         if(t.q2&&!l.manual){var q=udsModelo(t);var nx=q<t.q2?t.q2:(t.q3&&q<t.q3?t.q3:0);if(nx)parts.push("con "+nx+" uds. en el pedido: "+eur(nx>=(t.q3||1e9)?t.t3:t.t2))}}
       else if(r){parts.push(ult.charAt(0).toUpperCase()+ult.slice(1));var net=l.precio*(1-(l.dto||0)/100),refn=r.precio*(1-r.dto/100);if(net<refn-0.004){parts.push("precio más bajo");col="var(--warn)"}}
       else if(l.precio>0)parts.push("Sin tarifa: precio base del producto");else{parts.push("Sin tarifa ni precio anterior: escribe el precio");col="var(--danger)"}
-      var sk=stockOf(l.articulo);if(sk){var qq=udsPedidas(l.articulo);if(!sk.mas&&qq>sk.d){var ya=Math.max(0,sk.d);parts.push(ya>0?NUM.format(ya)+" se envían ahora · "+NUM.format(qq-ya)+" quedan pendientes (sin stock)":"Sin stock: irá en un pedido pendiente");col="var(--warn)"}else parts.push(stockTxt(sk))}
+      var sk=stockOf(l.articulo);txBox.textContent="";if(sk){var qq=udsPedidas(l.articulo),kk=String(l.articulo).toUpperCase(),cv=canviDe(kk),ya0=Math.max(0,sk.d);
+        if(!sk.mas&&qq>ya0){var falta0=qq-ya0,cvU=Math.min(cv,falta0),resta=falta0-cvU,pos=(TXT[kk]||0);
+          if(cvU>0)parts.push((ya0>0?NUM.format(ya0)+" en stock · ":"")+NUM.format(cvU)+" con cambio de textil"+(resta>0?" · "+NUM.format(resta)+" quedan pendientes":""));
+          else parts.push(ya0>0?NUM.format(ya0)+" se envían ahora · "+NUM.format(resta)+" quedan pendientes (sin stock)":"Sin stock: irá en un pedido pendiente");
+          col=resta>0?"var(--warn)":"var(--ok)";
+          if(isPrimera(l,i)){if(cvU>0)txBox.appendChild(txCard(kk,cvU,true));if(resta>0&&pos-cvU>0)txBox.appendChild(txCard(kk,Math.min(resta,pos-cvU),false))}}
+        else parts.push(stockTxt(sk))}
       if(l.dto>0)parts.push("Descuento "+NUM.format(l.dto)+" % → "+eur(Math.round(l.precio*(1-l.dto/100)*100)/100)+"/ud.");
       warn.textContent=parts.join(" · ");warn.style.color=col;
       rs.hidden=!(t&&l.manual)}
     var rs=el("button","btn sm ghost","Volver a tarifa");rs.type="button";rs.style.marginLeft="8px";rs.addEventListener("click",function(){l.manual=false;repricing();saveDraft();drawLines();total()});foot.insertBefore(rs,imp);
+    var txBox=el("div");w.appendChild(txBox);
     chk();box.appendChild(w);
   });
 }
+/* v52 · Cambio de textil (Albert 03/12/2026): color sin stock, pero hay textil de ese color y otro color del mismo modelo con stock */
+var SERVIR_ARA=true;    // s'encén amb l'activació (el PC encara no fa albarans de comandes sense línies)   // botó «Enviar ahora lo que hay» (Albert/Aracely). Necessita schema_v31.
+var TX_COL={S1:"#6e6e73",S2:"#c0283f",S3:"#bfe0f0",S4:"#e6dfcf",S5:"#3f8a6e",S6:"#2b5c99"};
+function colorDot(cod){var m=String(cod||"").toUpperCase().match(/-(S\d)$/);var d=el("span","dot");d.style.background=(m&&TX_COL[m[1]])||"#999";return d}
+function canviDe(k){return order&&order.canvis?(+order.canvis[String(k).toUpperCase()]||0):0}
+function isPrimera(l,i){var k=String(l.articulo).toUpperCase();for(var j=0;j<i;j++){if(String(order.lineas[j].articulo).toUpperCase()===k)return false}return true}
+function txCard(k,u,fet){var c=el("div","txc");c.appendChild(colorDot(k));var tx=el("div","tx");
+  if(fet){tx.appendChild(el("div","big","🔁 Cambio de textil aceptado: "+NUM.format(u)+" ud"+(u>1?"s":"")+"."));tx.appendChild(el("div","sm","Se envía este color. Carlett avisa al almacén."))}
+  else{tx.appendChild(el("div","big","Disponible con cambio de textil ("+NUM.format(u)+" ud"+(u>1?"s":"")+")"));tx.appendChild(el("div","sm","El almacén lo prepara en este color y se envía ya, sin esperar stock."))}
+  c.appendChild(tx);var b=el("button","btn sm "+(fet?"line":"ok"),fet?"Quitar":"Aceptar cambio");b.type="button";
+  b.addEventListener("click",function(){if(!order.canvis)order.canvis={};if(fet)delete order.canvis[k];else order.canvis[k]=(+order.canvis[k]||0)+u;saveDraft();drawLines();total()});c.appendChild(b);return c}
+function canvisLlista(){var r=[];if(!order)return r;Object.keys(order.canvis||{}).forEach(function(k){var q=udsPedidas(k),s=stockOf(k),ya=s?Math.max(0,s.d):0,u=Math.min(+order.canvis[k]||0,Math.max(0,q-ya));if(u>0)r.push({articulo:k,unidades:u})});var cp=pendKeys().length?(order.canvisPend||{}):{};Object.keys(cp).forEach(function(k){var u=+cp[k]||0;if(u<=0)return;var e=r.find(function(x){return x.articulo===k});if(e)e.unidades+=u;else r.push({articulo:k,unidades:u})});return r}
+function canvisDe(p){var j=p&&p.canvis_textil;if(typeof j==="string"){try{j=JSON.parse(j)}catch(e){j=null}}var m={};(j||[]).forEach(function(x){if(x&&x.articulo)m[String(x.articulo).toUpperCase()]=+x.unidades||0});return m}
+function nomArt(k){var a=ART.find(function(x){return String(x.codigo).toUpperCase()===k});return a?a.descripcion:k}
 function lineImp(l){return Math.round(l.unidades*l.precio*(1-(l.dto||0)/100)*100)/100}
 function portesLine(l){
   var w=el("div","line portes");
@@ -2895,6 +3002,8 @@ $("btnRevisar").addEventListener("click",function(){
     add("Envío",$("selDir").selectedOptions[0]?$("selDir").selectedOptions[0].textContent:"Dirección fiscal");
     add("Forma de pago",order.pago||("La habitual"+(c.forma_pago_txt?" ("+c.forma_pago_txt+")":"")));
     b.appendChild(kv);
+    var cvL=canvisLlista();if(cvL.length)add("Cambio de textil",cvL.map(function(x){return NUM.format(x.unidades)+" × "+nomArt(x.articulo)}).join(", ")+" (el almacén lo prepara)");
+    var pk=pendKeys();if(pk.length)add("Pendientes añadidos",pk.map(function(k){return "pedido "+k}).join(", ")+" (se envía lo que tenga stock)");
     var fsR=faltaStock();if(fsR.length)b.appendChild(bloquePend(fsR.map(function(f){var ya=Math.max(0,f.d);return {cod:f.cod,ahora:ya,pend:f.q-ya}}),true));
     var o=obsText();if(o)b.appendChild(el("div","obs",o));
     var t=el("table","t");var hd=el("tr");["Producto","Uds.","Precio","Importe"].forEach(function(h,i){var th=el("th",null,h);if(i)th.className="n";hd.appendChild(th)});var th0=el("thead");th0.appendChild(hd);t.appendChild(th0);
@@ -2905,11 +3014,14 @@ $("btnRevisar").addEventListener("click",function(){
     go2.addEventListener("click",function(){go2.disabled=true;go2.textContent="Enviando…";
       var payload={cliente:order.cliente,direccion:order.direccion,obs:o,pago:order.pago,lineas:order.lineas.map(function(l){return{articulo:l.articulo,descripcion:l.descripcion,color:l.color||"",unidades:l.unidades,precio:l.precio,dto:l.dto||0}})};
       var esEdit=!!order.editId;
+      var pll=pendKeys().map(function(k){var a=k.split("-");return {serie:a[0],numero:+a[1]}}),pendAvis="";
       (esEdit?api.modificar(order.editId,payload):api.crearPedido(payload))
+      .then(function(r){if(!api.pendPedido||(!pll.length&&!esEdit))return r;return api.pendPedido(r.id,pll).then(function(){return r},function(e){pendAvis+="⚠ El pedido se ha guardado, pero NO se han podido añadir los pedidos pendientes: "+((e&&e.message)||e)+". Modifícalo para volver a intentarlo.";return r})})
+      .then(function(r){var cl=canvisLlista();if(!api.canviTextil||(!cl.length&&!esEdit))return r;return api.canviTextil(r.id,cl).then(function(){return r},function(e){pendAvis+="⚠ El pedido se ha guardado, pero NO se ha podido guardar el cambio de textil: "+((e&&e.message)||e)+". Modifícalo para volver a intentarlo. ";return r})})
       .then(function(r){order=null;try{localStorage.removeItem(draftKey())}catch(e){}
         b.textContent="";var ok=el("div");ok.style.cssText="text-align:center;padding:18px 0";
         var ic=el("div",null,"✓");ic.style.cssText="width:72px;height:72px;border-radius:50%;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;font-size:34px;margin:0 auto 16px";ok.appendChild(ic);
-        ok.appendChild(el("h3",null,"Pedido #"+r.numero+(esEdit?" modificado":" enviado")));ok.appendChild(el("p","sub","Carlett lo revisará y te avisaremos cuando tenga albarán."));
+        ok.appendChild(el("h3",null,"Pedido #"+r.numero+(esEdit?" modificado":" enviado")));ok.appendChild(el("p","sub","Carlett lo revisará y te avisaremos cuando tenga albarán."));if(pendAvis)ok.appendChild(el("div","aviso-cli",pendAvis));
         var bb=el("button","btn primary","Hecho");bb.type="button";bb.style.marginTop="18px";bb.addEventListener("click",function(){closeSheet();go(isOficina?"validar":"inicio")});ok.appendChild(bb);b.appendChild(ok);refresh()})
       .catch(function(e){go2.disabled=false;go2.textContent=esEdit?"Guardar cambios":"Enviar pedido";if(esEdit&&/ya está validado/i.test((e&&e.message)||"")){order=null;try{localStorage.removeItem(draftKey())}catch(x){}closeSheet();go("inicio")}failPed(e)})});
     ac.appendChild(bk);ac.appendChild(go2);b.appendChild(ac);
