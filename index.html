@@ -915,6 +915,7 @@ $("btnOut").addEventListener("click",function(){acEnvia("sortida",true);acLS("cr
 
 // ---------------- Arranque ----------------
 function start(){
+  mcReset();
   return api.perfil().then(function(p){
     if(!p||!p.activo){showLogin("Tu usuario no está activado. Contacta con Carlett.");return}
     me=p;uid=p.id;isOficina=p.rol==="oficina";isAdmin=isOficina&&(p.admin===undefined?true:!!p.admin);isValidador=isOficina&&(p.puede_validar===undefined?true:!!p.puede_validar);isDir=isOficina&&!!p.ver_kpis;
@@ -1895,7 +1896,7 @@ function renderCRM(){
 // ---------------- ACCESSOS (Albert 02/12/2026: «totes les opcions, 1,2,3,4»): registre de cada accés, alertes, tancar sessió i bloquejar. Només DIRECCIÓ ----------------
 // L'app apunta: login, obertura (com a molt 1 cop cada 30 min per aparell) i login_fallit, via la funció «registre-acces» (la IP la posa el servidor).
 // La ciutat/país els omple el PC amb la base DB-IP (fora de línia). Tancar sessió: perfiles.sessio_revocada_at; l'app ho mira en obrir-se i cada 3 min.
-var AC=[],AC_PERF=[],AC_OK=false,AC_US={},AC_CONF={},AC_F={u:"",d:"7"},AC_V="v55";
+var AC=[],AC_PERF=[],AC_OK=false,AC_US={},AC_CONF={},AC_F={u:"",d:"7"},AC_V="v57";
 function acSb(){return api&&api.sb?api.sb:null}
 function acAparell(){try{var a=localStorage.getItem("crAparell");if(!a){a=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():(Date.now().toString(36)+Math.random().toString(36).slice(2));localStorage.setItem("crAparell",a)}return a}catch(e){return null}}
 function acInfo(){var u=navigator.userAgent||"";var mob=/Mobi|Android|iPhone|iPad/i.test(u);
@@ -2471,35 +2472,55 @@ function render(){
 function mesActual(p){var d=new Date(p.creado),n=new Date();return d.getMonth()===n.getMonth()&&d.getFullYear()===n.getFullYear()}
 function nombreCli(p){var c=p.clientes||CLI.find(function(x){return x.codigo===p.cliente_codigo})||{};return c.nombre_com||c.nombre||("Cliente "+p.cliente_codigo)}
 // ---------------- MI_COMISION (Albert 05/12/2026): còpia literal de la liquidació d'agents (delsol\agents\sortida\<mes>\liquidacio.json). L'app no calcula res.
-var MC={rows:null,t:0,mes:"",ag:""};
-function mcLoad(){if(MC.rows&&Date.now()-MC.t<300000)return Promise.resolve(MC.rows);var s=acSb();if(!s)return Promise.resolve(null);return s.from("comissions_mes").select("agent_codi,mes,nom,pct_regla,factures,base,comissio,detall,generat").order("mes",{ascending:false}).then(function(r){MC.rows=r.error?null:(r.data||[]);MC.t=Date.now();return MC.rows},function(){return null})}
+var MC={rows:null,t:0,mes:"",ag:"",exc:{}};
+function mcReset(){MC={rows:null,t:0,mes:"",ag:"",exc:{}};["miCom","comAg"].forEach(function(i){var b=$(i);if(b){b.textContent="";b.hidden=true;b.dataset.sig=""}})}
+function mcLoad(){if(MC.rows&&Date.now()-MC.t<300000)return Promise.resolve(MC.rows);var s=acSb();if(!s)return Promise.resolve(null);return s.from("comissions_mes").select("agent_codi,mes,nom,pct_regla,factures,base,comissio,detall,generat").order("mes",{ascending:false}).then(function(r){if(r.error)console.warn("comissions_mes",r.error);MC.rows=r.error?null:(r.data||[]);MC.t=Date.now();MC.exc={};return MC.rows},function(e){console.warn("comissions_mes",e);return null})}
 function mcMesNom(m){var k=String(m).split("-");return new Date(+k[0],+k[1]-1,1).toLocaleDateString("es-ES",{month:"long",year:"numeric"})}
-function mcRender(box,ofi){
-  if(!box)return;mcLoad().then(function(rows){
-    box.textContent="";if(!rows){box.hidden=true;return}
+function mcCur(){var h=new Date();return h.getFullYear()+"-"+String(h.getMonth()+1).padStart(2,"0")}
+function mcPrev(){var h=new Date();var d=new Date(h.getFullYear(),h.getMonth()-1,1);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")}
+function mcPct(v){var s=String(v==null?"":v).trim();if(!s)return "";var n=+s.replace(",",".");return isNaN(n)?s:n+" %"}
+function mcExc(ag,mes){var k=ag+"|"+mes;if(MC.exc[k])return MC.exc[k];var s=acSb();if(!s)return Promise.resolve([]);MC.exc[k]=s.from("comissions_mes_oficina").select("detall_complet").eq("agent_codi",ag).eq("mes",mes).then(function(q){if(q.error){console.warn("comissions_mes_oficina",q.error);delete MC.exc[k];return []}var dd=(q.data&&q.data[0]&&Array.isArray(q.data[0].detall_complet))?q.data[0].detall_complet:[];return dd.filter(function(d){return d.inclosa===false})},function(e){console.warn("comissions_mes_oficina",e);delete MC.exc[k];return []});return MC.exc[k]}
+function mcRender(box,ofi,force){
+  if(!box)return;
+  if(!ofi&&(!me||me.agente_codigo==null||me.agente_codigo==="")){box.textContent="";box.hidden=true;box.dataset.sig="";return}   // usuari sense agent: no hi ha «Mi comisión»
+  var quien=uid;
+  mcLoad().then(function(rows){
+    if(uid!==quien)return;   // ha canviat l'usuari mentre es carregava
+    if(!rows){box.textContent="";box.hidden=true;box.dataset.sig="";return}
+    var cur=mcCur(),prev=mcPrev();
+    if(!ofi){var mio=+me.agente_codigo;rows=rows.filter(function(r){return +r.agent_codi===mio})}   // no depèn només de la RLS
+    rows=rows.filter(function(r){return r.mes===cur||r.mes===prev});   // només mes en curs i anterior
     var meses=[];rows.forEach(function(r){if(meses.indexOf(r.mes)<0)meses.push(r.mes)});
-    if(!ofi){var hoy=new Date();var cur=hoy.getFullYear()+"-"+String(hoy.getMonth()+1).padStart(2,"0");if(meses.indexOf(cur)<0)meses.unshift(cur)}
-    if(!meses.length){box.hidden=true;return}
+    if(!ofi&&meses.indexOf(cur)<0)meses.unshift(cur);
+    meses.sort().reverse();
+    if(!meses.length){box.textContent="";box.hidden=true;box.dataset.sig="";return}
     if(meses.indexOf(MC.mes)<0)MC.mes=meses[0];
     var delMes=rows.filter(function(r){return r.mes===MC.mes});
     var ags=delMes.slice().sort(function(a,b){return (a.nom||"")<(b.nom||"")?-1:1});
     if(ofi&&!ags.some(function(r){return String(r.agent_codi)===MC.ag}))MC.ag=ags.length?String(ags[0].agent_codi):"";
     var r=ofi?ags.find(function(x){return String(x.agent_codi)===MC.ag}):delMes[0];
+    var enCurso=MC.mes===cur;
+    var sig=[quien,ofi?1:0,cur,meses.join(","),MC.mes,MC.ag,r?(r.agent_codi+"|"+r.generat+"|"+r.comissio+"|"+r.factures):"-",ofi?ags.length:0].join("~");
+    if(!force&&box.dataset.sig===sig&&box.childNodes.length){box.hidden=false;return}   // mateixes dades: no es redibuixa
+    box.dataset.sig=sig;box.textContent="";
     var c=el("div","mc-card");var top=el("div","mc-top");
-    top.appendChild(el("h2",null,(ofi?"Comisión liquidada de ":"Mi comisión de ")+mcMesNom(MC.mes).split(" ")[0]));
+    var mn=mcMesNom(MC.mes).split(" ")[0];
+    top.appendChild(el("h2",null,(ofi?(enCurso?"Comisión de ":"Comisión liquidada de "):"Mi comisión de ")+mn+(enCurso?" (en curso)":"")));
     var sel=el("div","mc-sel");
-    var sm=el("select");sm.setAttribute("aria-label","Mes");meses.forEach(function(m){var o=el("option",null,mcMesNom(m));o.value=m;sm.appendChild(o)});sm.value=MC.mes;sm.addEventListener("change",function(){MC.mes=this.value;mcRender(box,ofi)});sel.appendChild(sm);
-    if(ofi){var sa=el("select");sa.setAttribute("aria-label","Agente");ags.forEach(function(a){var o=el("option",null,(a.nom||"Agente")+" ("+a.agent_codi+")");o.value=String(a.agent_codi);sa.appendChild(o)});sa.value=MC.ag;sa.addEventListener("change",function(){MC.ag=this.value;mcRender(box,ofi)});sel.appendChild(sa)}
+    var sm=el("select");sm.setAttribute("aria-label","Mes");meses.forEach(function(m){var o=el("option",null,mcMesNom(m)+(m===cur?" (en curso)":""));o.value=m;sm.appendChild(o)});sm.value=MC.mes;sm.addEventListener("change",function(){MC.mes=this.value;mcRender(box,ofi,true)});sel.appendChild(sm);
+    if(ofi){var sa=el("select");sa.setAttribute("aria-label","Agente");ags.forEach(function(a){var o=el("option",null,(a.nom||"Agente")+" ("+a.agent_codi+")");o.value=String(a.agent_codi);sa.appendChild(o)});sa.value=MC.ag;sa.addEventListener("change",function(){MC.ag=this.value;mcRender(box,ofi,true)});sel.appendChild(sa)}
     top.appendChild(sel);c.appendChild(top);
+    if(enCurso)c.appendChild(el("div","mc-sub","Provisional: el mes aún no está cerrado. La cifra definitiva es la de la liquidación de principios del mes siguiente."));
     if(!r){c.appendChild(el("div","mc-sub","Todavía no hay datos de este mes. Se actualiza cada mañana."));box.appendChild(c);box.hidden=false;return}
     var big=el("div","mc-big",eur(r.comissio));if(+r.comissio<0)big.classList.add("mc-neg");c.appendChild(big);
-    c.appendChild(el("div","mc-sub","Base "+eur(r.base)+" · "+(r.factures||0)+" facturas · "+(isNaN(+r.pct_regla)?String(r.pct_regla):(+r.pct_regla||0)+" %")));
+    var pl=mcPct(r.pct_regla);
+    c.appendChild(el("div","mc-sub","Base "+eur(r.base)+" · "+(r.factures||0)+" facturas"+(pl?" · "+pl:"")));
     var det=Array.isArray(r.detall)?r.detall:[];var inc=det.filter(function(d){return d.inclosa!==false});
     if(inc.length){var l=el("div","mc-list");inc.forEach(function(d){var row=el("div","mc-row");var a=el("div");a.appendChild(el("div",null,(d.factura||"")+" · "+(d.client||"")));a.appendChild(el("div","c",(d.data?new Date(String(d.data).slice(0,10)+"T12:00:00").toLocaleDateString("es-ES",{day:"2-digit",month:"short"}):"")+(+d.base<0?" · abono":"")+" · "+(+d.pct||0)+" %"));row.appendChild(a);var b=el("div","n",eur(d.base));var cc=el("div","n",eur(d.comissio));if(+d.comissio<0){b.classList.add("mc-neg");cc.classList.add("mc-neg")}row.appendChild(b);row.appendChild(cc);l.appendChild(row)});c.appendChild(l)}
-    if(ofi){var xb=el("div");c.appendChild(xb);acSb().from("comissions_mes_oficina").select("detall_complet").eq("agent_codi",r.agent_codi).eq("mes",r.mes).then(function(q){var dd=(!q.error&&q.data&&q.data[0]&&Array.isArray(q.data[0].detall_complet))?q.data[0].detall_complet:[];var exc=dd.filter(function(d){return d.inclosa===false});if(!exc.length)return;var x=el("details","mc-ex");x.appendChild(el("summary",null,"Facturas que no comisionan ("+exc.length+") · sólo tú lo ves"));exc.forEach(function(d){x.appendChild(el("div",null,(d.factura||"")+" · "+(d.client||"")+" · "+eur(d.base)+" · "+(d.motiu||"")))});xb.appendChild(x)},function(){})}   // només Albert (RLS); la resta rep una llista buida
+    if(ofi&&isDir){var xb=el("div");c.appendChild(xb);mcExc(r.agent_codi,r.mes).then(function(exc){if(uid!==quien||!exc.length)return;var x=el("details","mc-ex");x.appendChild(el("summary",null,"Facturas que no comisionan ("+exc.length+") · sólo dirección"));exc.forEach(function(d){x.appendChild(el("div",null,(d.factura||"")+" · "+(d.client||"")+" · "+eur(d.base)+" · "+(d.motiu||"")))});xb.appendChild(x)}).catch(function(){})}   // només direcció (isDir a l'app + RLS es_direccio()); la resta no ho demana ni ho rep
     c.appendChild(el("div","mc-upd","Actualizado "+(r.generat?new Date(r.generat).toLocaleString("es-ES",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):"")+" · mismos datos que la liquidación mensual"));
     box.appendChild(c);box.hidden=false;
-  })
+  }).catch(function(e){console.warn("mcRender",e);box.textContent="";box.hidden=true;box.dataset.sig=""})
 }
 function renderInicio(){
   if(!isOficina)mcRender($("miCom"),false);  var h=new Date().getHours();$("hola").textContent=(h<14?"Buenos días":h<21?"Buenas tardes":"Buenas noches")+", "+(me.nombre||"").split(" ")[0];
