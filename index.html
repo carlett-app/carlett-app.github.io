@@ -463,7 +463,31 @@ table.t .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap
 .vd-tip{position:absolute;pointer-events:none;background:var(--surface);color:var(--fg);border:1px solid var(--line-2);border-radius:10px;padding:8px 10px;box-shadow:0 6px 20px rgba(0,0,0,.18);font:500 12px var(--font);white-space:nowrap;z-index:5}
 .vd-tip .h{font:700 12px var(--font);margin-bottom:4px;color:var(--muted)}
 .vd-tip .tr{display:flex;align-items:center;gap:8px;margin-top:2px}.vd-tip .tr i{width:12px;height:3px;border-radius:2px}.vd-tip .tr span{color:var(--muted)}.vd-tip .tr b{font:700 13px var(--font);font-variant-numeric:tabular-nums}
-.vd-hint{font:500 12px var(--font);color:var(--muted);margin:8px 4px 0}
+.vd-gs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 10px}.vd-gs .q{background:var(--surface);border:2px solid var(--line);border-radius:14px;padding:8px 10px;display:flex;flex-direction:column}.vd-gs .q b{font:800 22px var(--font);font-variant-numeric:tabular-nums}.vd-gs .q span{font:600 12px var(--font);color:var(--muted)}.vd-gs .q.ok{border-color:color-mix(in srgb,var(--ok) 45%,var(--line))}.vd-gs .q.ok b{color:var(--ok)}.vd-gs .q.dn{border-color:color-mix(in srgb,var(--danger) 45%,var(--line))}.vd-gs .q.dn b{color:var(--danger)}
+.vd-gf{margin:0 0 10px;max-width:100%}.vd-gf button{min-height:40px}
+.vd-pill{display:inline-block;padding:2px 8px;border-radius:999px;font:700 12px var(--font)}.vd-pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}.vd-pill.dn{background:color-mix(in srgb,var(--danger) 14%,transparent);color:var(--danger)}
+.vd-rr{cursor:default;grid-template-columns:1fr auto}.vd-rr:hover{background:none}.vd-rr .s{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}.vd-rc{border-left:4px solid transparent}.vd-rc.nou{border-left-color:var(--ok)}.vd-rc.perd{border-left-color:var(--danger)}.vd-rc.perd .n{color:var(--danger)}.vd-rc .s{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
+.vd-mes{display:block;width:100%;min-height:44px;margin:-12px 0 16px;border:2px solid var(--line);border-radius:14px;background:var(--surface);color:var(--fg);font:700 14px var(--font);cursor:pointer}
+.vd-mt{background:var(--surface);border:2px solid var(--line);border-radius:14px;padding:4px 10px;margin:6px 0 10px;font:500 14px var(--font)}.vd-mt .h,.vd-mt .r{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;padding:7px 0;border-top:1px solid var(--line)}.vd-mt .h{border-top:0;font:700 12px var(--font);color:var(--muted);text-transform:uppercase;letter-spacing:.06em}.vd-mt .r span:not(:first-child),.vd-mt .h span:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
+.evo{margin:30px 0 8px}.evo h2{font-size:18px;margin:0 0 2px}.evo .sub{font:500 12px var(--font);color:var(--muted)}
+.evo-hd{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end;justify-content:space-between;margin-bottom:12px}
+.evo-seg button{min-height:40px;padding:6px 16px}
+.evo-k{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:14px}@media (min-width:860px){.evo-k{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.evo-k .t{position:relative;background:var(--surface);border:2px solid var(--line);border-radius:16px;padding:14px 12px 10px;overflow:hidden;min-width:0}
+.evo-k .t::before{content:"";position:absolute;left:0;right:0;top:0;height:4px}.evo-k .a0::before{background:var(--y0)}.evo-k .a1::before{background:var(--y1)}.evo-k .a2::before{background:linear-gradient(90deg,var(--y0),var(--y2))}.evo-k .a3::before{background:linear-gradient(90deg,var(--ok),var(--danger))}
+.evo-k .l{font:700 11px var(--font);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}.evo-k .n{font:800 22px var(--font);margin:6px 0 6px;font-variant-numeric:tabular-nums;letter-spacing:-.01em;white-space:nowrap}
+.evo-k .c{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;font:600 12px var(--font);color:var(--muted)}.evo-up{color:var(--ok)}.evo-dn{color:var(--danger)}
+.evo-ch{background:var(--surface);border:2px solid var(--line);border-radius:18px;padding:14px 12px 10px;margin-bottom:18px}.evo-ch h3,.evo-h3{font:700 14px var(--font);margin:0 0 8px}
+.evo-leg{margin:0 0 8px}.evo-leg i{display:inline-block;width:14px;height:10px;border-radius:3px;margin-right:6px;vertical-align:0}.evo-leg .e-sw0{background:linear-gradient(180deg,var(--y0),color-mix(in srgb,var(--y0) 45%,transparent))}.evo-leg .e-sw1{height:0;border-top:2px dashed var(--y1);border-radius:0;vertical-align:3px}
+.evo-c .e-ln{fill:none;stroke:var(--y1);stroke-width:1.25;stroke-dasharray:4 3;stroke-linejoin:round;stroke-linecap:round}.evo-c .e-dt{fill:var(--y1);stroke:var(--surface);stroke-width:1}.evo-c .e-bar.parc{opacity:.45}.evo-c .ax.mi{font-size:9px}
+.evo-g{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin-bottom:6px}@media (min-width:720px){.evo-g{grid-template-columns:repeat(2,minmax(0,1fr))}}@media (min-width:1150px){.evo-g{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.evo-a{display:block;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer;background:var(--surface);border:2px solid var(--line);border-top:5px solid var(--line-2);border-radius:16px;padding:12px 12px 6px;min-width:0}
+.evo-a.ok{border-top-color:var(--ok)}.evo-a.dn{border-top-color:var(--danger)}.evo-a:hover{background:var(--surface-2)}
+.evo-a .r1{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.evo-a .nm{font:700 15px var(--font);min-width:0;overflow-wrap:anywhere}.evo-a .v{font:800 17px var(--font);font-variant-numeric:tabular-nums;white-space:nowrap}
+.evo-a .r2{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;margin-top:6px;font:500 12px var(--font);color:var(--muted)}.evo-a .et{margin-top:6px;font:700 12px var(--font);color:var(--y1)}.evo-a .mini{margin-top:6px}
+.vd-pill.nc{background:var(--surface-2);color:var(--muted)}
+.evo-sr{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin:0 0 8px}.evo-sr b{font:800 24px var(--font);font-variant-numeric:tabular-nums}.evo-sr span{font:600 13px var(--font);color:var(--muted)}
+.evo-mt .h,.evo-mt .r{grid-template-columns:.7fr 1fr 1fr 1fr;align-items:center}.evo-mt .vd-pill{white-space:nowrap;font-size:11px;padding:2px 6px}.evo-mt .r span{white-space:nowrap}.vd-hint{font:500 12px var(--font);color:var(--muted);margin:8px 4px 0}
 .vd-ls{background:var(--surface);border:2px solid var(--line);border-radius:18px;padding:4px 6px;margin-bottom:20px}
 .vd-r{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:4px 10px;padding:12px 8px;border:0;border-top:1px solid var(--line);background:none;color:inherit;width:100%;text-align:left;font:inherit;cursor:pointer;border-radius:0}
 .vd-r:first-child{border-top:0}.vd-r:hover{background:var(--surface-2)}
@@ -714,6 +738,7 @@ table.t .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap
       <div id="comTab" hidden><h2 id="comTabH" style="margin:22px 0 10px;font-size:15px"></h2>
       <div class="card" style="padding:0;overflow:auto"><table class="t" id="tCom" style="margin:0"></table></div>
       <p class="hint" style="margin-top:12px">Facturas del mes elegido arriba (nunca albaranes), base sin IVA. Mismos datos que la liquidación mensual de agentes.</p></div>
+      <div id="comEvo" class="evo" hidden></div><!-- v60: evolució anual per agent, només direcció -->
     </section>
     <!-- TASQUES AUTOMÀTIQUES (només Albert) -->
     <section id="pTasques" hidden>
@@ -1898,7 +1923,7 @@ function renderCRM(){
 // ---------------- ACCESSOS (Albert 02/12/2026: «totes les opcions, 1,2,3,4»): registre de cada accés, alertes, tancar sessió i bloquejar. Només DIRECCIÓ ----------------
 // L'app apunta: login, obertura (com a molt 1 cop cada 30 min per aparell) i login_fallit, via la funció «registre-acces» (la IP la posa el servidor).
 // La ciutat/país els omple el PC amb la base DB-IP (fora de línia). Tancar sessió: perfiles.sessio_revocada_at; l'app ho mira en obrir-se i cada 3 min.
-var AC=[],AC_PERF=[],AC_OK=false,AC_US={},AC_CONF={},AC_F={u:"",d:"7"},AC_V="v58";
+var AC=[],AC_PERF=[],AC_OK=false,AC_US={},AC_CONF={},AC_F={u:"",d:"7"},AC_V="v60";
 function acSb(){return api&&api.sb?api.sb:null}
 function acAparell(){try{var a=localStorage.getItem("crAparell");if(!a){a=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():(Date.now().toString(36)+Math.random().toString(36).slice(2));localStorage.setItem("crAparell",a)}return a}catch(e){return null}}
 function acInfo(){var u=navigator.userAgent||"";var mob=/Mobi|Android|iPhone|iPad/i.test(u);
@@ -2032,7 +2057,7 @@ function acSessio(a){var ini=new Date(a.ts),fi=a.sortida_at?new Date(a.sortida_a
 var VD=null,VD_OK=false,VDC={},VDMODE="mes",VDCMP="tancat";
 try{VDCMP=localStorage.getItem("vdCmp")||"tancat";VDMODE=localStorage.getItem("vdMode")||"mes"}catch(e){}
 var MESOS=["gen","feb","març","abr","maig","juny","jul","ag","set","oct","nov","des"],MESOS_L=["gener","febrer","març","abril","maig","juny","juliol","agost","setembre","octubre","novembre","desembre"];
-var CANAL_CA={"Amazon Seller":"Amazon Seller","Amazon Vendor":"Amazon Vendor","Ferretería grandes":"Ferreteria grans","Ferretería pequeñas":"Ferreteria petites","Ortopedias grandes":"Ortopèdies grans","Ortopedias pequeñas":"Ortopèdies petites","Otros distribuidores":"Altres distribuïdors","Teletienda":"Teletienda","Web y postventa":"Web i postvenda"};
+var CANAL_CA={"Amazon Seller":"Amazon Seller","Amazon Vendor":"Amazon Vendor","Ferretería grandes":"Ferreteria grans","Ferretería pequeñas":"Ferreteria petites","Ortopedias grandes":"Ortopèdies grans","Ortopedias pequeñas":"Ortopèdies petites","Otros distribuidores":"Altres distribuïdors","Teletienda":"Teletienda","Web y postventa":"Web i postvenda","Web":"Web","Postventa":"Postvenda"};
 var VD_CMP=[["tancat","Mesos tancats"],["curs","Amb el mes en curs"],["sencer","Any sencer passat"]];
 function initVendes(){
   if(!api.vendes||!isDir)return;
@@ -2135,8 +2160,8 @@ function vdCanal(r){var c=VDC,body=vdSheet(r.n,"Vendes del canal per mes. Toca u
   vdAnys(body,c.anys.map(function(a){return vdS(function(x){return x.a===a&&x.c===r.raw&&x.m<=vdFi(a)},"v")}),vdRang);
   vdH(body,"Per mes");var lg=el("div","vd-leg");body.appendChild(lg);vdLeg(lg);
   vdBars(vdChart(body),function(a,m){return vdS(function(x){return x.a===a&&x.m===m&&x.c===r.raw},"v")},{h:220,onPick:vdMes});
-  vdH(body,"Marge brut ("+vdRang(c.Y)+")");var g=el("div","vd-yr");c.anys.forEach(function(a,i){var v=vdS(function(x){return x.a===a&&x.c===r.raw&&x.m<=vdFi(a)},"v"),k=vdS(function(x){return x.a===a&&x.c===r.raw&&x.m<=vdFi(a)},"k");
-    var d=el("div","a"+i);d.appendChild(el("div","ya",String(a)));d.appendChild(el("div","xv",v?((1-k/v)*100).toLocaleString("ca-ES",{maximumFractionDigits:1})+" %":"—"));g.appendChild(d)});body.appendChild(g)}
+  if(r.raw!=="Postventa"){vdH(body,"Marge brut ("+vdRang(c.Y)+")");var g=el("div","vd-yr");c.anys.forEach(function(a,i){var v=vdS(function(x){return x.a===a&&x.c===r.raw&&x.m<=vdFi(a)},"v"),k=vdS(function(x){return x.a===a&&x.c===r.raw&&x.m<=vdFi(a)},"k");
+    var d=el("div","a"+i);d.appendChild(el("div","ya",String(a)));d.appendChild(el("div","xv",v?((1-k/v)*100).toLocaleString("ca-ES",{maximumFractionDigits:1})+" %":"—"));g.appendChild(d)});body.appendChild(g)}vdExtra(body,r)}
 function vdClient(n){var c=VDC,rows=(VD.dades.clients||[]).filter(function(r){return r.n===n}),val=function(a,m){return rows.reduce(function(t,r){return r.a===a&&r.m===m?t+r.v:t},0)};
   var body=vdSheet(n,"Vendes del client per mes. Toca un mes per veure'l a fons.");
   vdAnys(body,c.anys.map(function(a){return rows.reduce(function(t,r){return r.a===a&&r.m<=vdFi(a)?t+r.v:t},0)}),vdRang);
@@ -2160,8 +2185,55 @@ function vdMarge(){var c=VDC,body=vdSheet("Marge brut","Marge de cada mes tancat
   var lg=el("div","vd-leg");body.appendChild(lg);vdLeg(lg,true);
   vdLines(vdChart(body),function(a,m){if(a===c.Y&&m>c.T)return null;var v=vdS(function(r){return r.a===a&&r.m===m},"v"),k=vdS(function(r){return r.a===a&&r.m===m},"k");return v>0?(1-k/v)*100:null},{h:240,pct:true,onPick:vdMes});
   vdH(body,"Per canal · "+vdRang(c.Y)+" "+c.Y);var l=el("div","vd-ls");body.appendChild(l);
-  var cs=vdCanals(function(r,a){return r.a===a&&r.m<=vdFi(a)}).map(function(x){var v=vdS(function(r){return r.a===c.Y&&r.c===x.raw&&r.m<=vdFi(c.Y)},"v"),k=vdS(function(r){return r.a===c.Y&&r.c===x.raw&&r.m<=vdFi(c.Y)},"k");return {n:x.n,raw:x.raw,v:x.v,s:"marge "+(v?((1-k/v)*100).toLocaleString("ca-ES",{maximumFractionDigits:1}):"—")+"%"}});
+  var cs=vdCanals(function(r,a){return r.a===a&&r.m<=vdFi(a)}).map(function(x){var v=vdS(function(r){return r.a===c.Y&&r.c===x.raw&&r.m<=vdFi(c.Y)},"v"),k=vdS(function(r){return r.a===c.Y&&r.c===x.raw&&r.m<=vdFi(c.Y)},"k");return {n:x.n,raw:x.raw,v:x.v,s:x.raw==="Postventa"?"marge: sense cost fiable dels recanvis":"marge "+(v?((1-k/v)*100).toLocaleString("ca-ES",{maximumFractionDigits:1}):"—")+"%"}});
   vdRows(l,cs,"",function(r){vdCanal(r)})}
+// v59 (Albert 06/12/2026 «1-7»): clients de cada grup, Web i Postvenda separats, recanvis de Postvenda. Dades: VD.dades.cg / rec (vendes_clients_app.ps1, FactuSOL, només factures)
+function vdCgAny(x,a,fi){var ar=x.y&&x.y[String(a)];if(!ar)return 0;var t=0,f=fi==null?12:fi;for(var i=0;i<f;i++)t+=+ar[i]||0;return t}
+function vdData(s){if(!s)return "—";var p=String(s).split("-");return p.length===3?(+p[2])+"/"+(+p[1])+"/"+p[0]:s}
+function vdDies(s){if(!s)return 1e9;return Math.floor((Date.now()-new Date(s+"T12:00:00").getTime())/864e5)}
+function vdPctTxt(a,b){if(!(b>0))return null;var p=(a/b-1)*100;return (p>=0?"▲ +":"▼ ")+p.toLocaleString("ca-ES",{maximumFractionDigits:Math.abs(p)<10?1:0})+"%"}
+var VD_GF="tots";
+function vdExtra(body,r){var d=VD.dades||{};
+  if(r.raw==="Web")body.appendChild(el("p","vd-hint","Web: factures de la botiga web (clients genèrics) que porten una cadira, cobrada o abonada. Les reparacions, recanvis, accessoris i ports a part van a Postvenda."));
+  if(r.raw==="Postventa"){body.appendChild(el("p","vd-hint","Postvenda: factures de la web sense cadira: recanvis, accessoris, ports a part i reparacions."));vdRec(body)}
+  var cg=(d.cg||[]).filter(function(x){return x.c===r.raw});if(cg.length)vdGrup(body,r,cg)}
+function vdRec(body){var c=VDC,Y=c.Y,ag={};(VD.dades.rec||[]).forEach(function(x){if(x.a!==Y&&x.a!==Y-1)return;if(x.m>vdFi(x.a))return;var k=x.ar,o=ag[k]=ag[k]||{ar:k,d:x.d,v:0,ant:0,u:0};if(x.a===Y){o.v+=x.v;o.u+=x.u;if(x.d)o.d=x.d}else o.ant+=x.v});
+  var rows=Object.keys(ag).map(function(k){return ag[k]}).filter(function(o){return o.v>0}).sort(function(a,b){return b.v-a.v}).slice(0,15);
+  if(!rows.length)return;vdH(body,"Recanvis i accessoris més venuts · "+Y+" "+vdRang(Y));var l=el("div","vd-ls");body.appendChild(l);
+  var mx=Math.max.apply(null,rows.map(function(o){return Math.max(o.v,o.ant)}).concat([1]));rows.forEach(function(o){var x=el("div","vd-r vd-rr");x.appendChild(el("div","n",vdNomArt(o.d)));x.appendChild(el("div","v",vdEur(o.v)));
+    var bs=el("div","bars"),b0=el("i","p0"),b1=el("i","p1");b0.style.width=Math.max(0,o.v/mx*100)+"%";b1.style.width=Math.max(0,o.ant/mx*100)+"%";bs.appendChild(b0);bs.appendChild(b1);x.appendChild(bs);
+    var s=el("div","s"),pt=vdPctTxt(o.v,o.ant);if(pt)s.appendChild(el("span","vd-pill "+(o.v>=o.ant?"ok":"dn"),pt));else s.appendChild(el("span","vd-pill ok","Nou"));s.appendChild(el("span",null,(Y-1)+": "+vdEur(o.ant)));s.appendChild(el("span",null,o.ar+" · "+Math.round(o.u).toLocaleString("ca-ES")+" u."));x.appendChild(s);l.appendChild(x)});
+  body.appendChild(el("p","vd-hint","Sense els ports. Import sense IVA de les factures de Postvenda."))}
+function vdGrup(body,r,cg){var c=VDC,Y=c.Y,fY=vdFi(Y),fA=vdFi(Y-1);
+  var rows=cg.map(function(x){var v=vdCgAny(x,Y,fY),ant=vdCgAny(x,Y-1,fA),antF=vdCgAny(x,Y-1),antF2=vdCgAny(x,Y-2),fullY=vdCgAny(x,Y),dies=vdDies(x.ul);
+    var nou=fullY>0&&!(antF>0)&&!(antF2>0),perd=antF>0&&!(fullY>0);   // Albert 06/12: només qui va comprar l'any passat i aquest any res (sense regla de dies)
+return {x:x,v:v,ant:ant,nou:nou,perd:perd,dies:dies}}).filter(function(o){return o.v||o.ant||o.perd});
+  var tot=rows.reduce(function(t,o){return t+o.v},0),nN=rows.filter(function(o){return o.nou}).length,nP=rows.filter(function(o){return o.perd}).length;
+  rows.sort(function(a,b){return b.v-a.v||b.ant-a.ant});
+  vdH(body,"Clients · "+Y+" "+vdRang(Y));
+  var sm=el("div","vd-gs");[[rows.length,"clients",""],[nN,nN===1?"nou":"nous","ok"],[nP,"sense comprar","dn"]].forEach(function(q){var s=el("div","q "+q[2]);s.appendChild(el("b",null,String(q[0])));s.appendChild(el("span",null,q[1]));sm.appendChild(s)});body.appendChild(sm);
+  var seg=el("div","vd-seg vd-gf"),l=el("div","vd-ls"),mes=el("button","vd-mes");mes.type="button";
+  var pinta=function(tots){var f=rows.filter(function(o){return VD_GF==="nous"?o.nou:VD_GF==="perduts"?o.perd:true});l.textContent="";
+    if(!f.length){l.appendChild(el("p","vd-hint",VD_GF==="nous"?"Cap client nou aquest any.":"Cap client sense comprar."));mes.hidden=true;return}
+    var MX=tots?f.length:Math.min(f.length,25);f.slice(0,MX).forEach(function(o){l.appendChild(vdRowCli(o,tot,Y))});
+    mes.hidden=MX>=f.length;mes.textContent="Mostra'ls tots ("+f.length+")";mes.onclick=function(){pinta(true)}};
+  [["tots","Tots"],["nous","Nous"],["perduts","Sense comprar"]].forEach(function(q){var b=el("button",VD_GF===q[0]?"on":"",q[1]);b.type="button";b.onclick=function(){VD_GF=q[0];seg.querySelectorAll("button").forEach(function(z){z.classList.toggle("on",z===b)});pinta(false)};seg.appendChild(b)});
+  body.appendChild(seg);body.appendChild(l);body.appendChild(mes);pinta(false);
+  body.appendChild(el("p","vd-hint","Ordenats per vendes "+Y+". Pes = part del grup. Verd: client nou (no va comprar ni "+(Y-1)+" ni "+(Y-2)+"). Vermell: va comprar el "+(Y-1)+" i aquest any encara no. Toca un client per veure'l per mesos."))}
+function vdRowCli(o,tot,Y){var x=o.x,b=el("button","vd-r vd-rc"+(o.nou?" nou":o.perd?" perd":""));b.type="button";
+  b.appendChild(el("div","n",x.n));b.appendChild(el("div","v",vdEur(o.v)));b.appendChild(el("div","ch","›"));
+  var s=el("div","s"),pt=vdPctTxt(o.v,o.ant);
+  if(o.nou)s.appendChild(el("span","vd-pill ok","Nou"));else if(pt)s.appendChild(el("span","vd-pill "+(o.v>=o.ant?"ok":"dn"),pt));
+  if(o.perd)s.appendChild(el("span","vd-pill dn",o.dies<1e8?"Sense comprar fa "+o.dies+" dies":"Sense comprar"));
+  s.appendChild(el("span",null,(Y-1)+": "+vdEur(o.ant)));if(tot>0&&o.v>0)s.appendChild(el("span",null,"pes "+(o.v/tot*100).toLocaleString("ca-ES",{maximumFractionDigits:1})+"%"));
+  b.appendChild(s);b.onclick=function(){vdCliG(x)};return b}
+function vdCliG(x){var c=VDC,body=vdSheet(x.n,"Codi "+x.cl+(x.ag?" · Agent "+String(x.ag).replace(/^(\S+\s*-\s*)?(.*)$/,function(m,p,n){return (p||"")+nomTC(n)}):" · Sense agent")+" · Última factura "+vdData(x.ul));
+  vdAnys(body,c.anys.map(function(a){return vdCgAny(x,a,vdFi(a))}),vdRang);
+  vdH(body,"Per mes");var lg=el("div","vd-leg");body.appendChild(lg);vdLeg(lg);
+  vdBars(vdChart(body),function(a,m){var ar=x.y&&x.y[String(a)];return ar?(+ar[m-1]||0):0},{h:220,aria:"Vendes del client per mes"});
+  var tb=el("div","vd-mt"),hd=el("div","h");hd.appendChild(el("span",null,"Mes"));c.anys.slice(0,2).forEach(function(a){hd.appendChild(el("span",null,String(a)))});tb.appendChild(hd);
+  for(var m=1;m<=12;m++){var a0=x.y&&x.y[String(c.Y)],a1=x.y&&x.y[String(c.Y-1)],v0=a0?+a0[m-1]||0:0,v1=a1?+a1[m-1]||0:0;if(!v0&&!v1)continue;var rw=el("div","r");rw.appendChild(el("span",null,MESOS_L[m-1]));rw.appendChild(el("span",v0<0?"vd-dn":null,v0?vdEurF(v0):"—"));rw.appendChild(el("span",v1<0?"vd-dn":null,v1?vdEurF(v1):"—"));tb.appendChild(rw)}
+  body.appendChild(tb);body.appendChild(el("p","vd-hint","Factures (mai albarans), sense IVA; els abonaments resten."))}
 function renderVendes(){
   if(!VD)return;var d=VD.dades,ms=d.mesos||[];
   var Y=Math.max.apply(null,ms.map(function(r){return r.a})),M=Math.max.apply(null,ms.filter(function(r){return r.a===Y}).map(function(r){return r.m}));
@@ -2475,8 +2547,11 @@ function mesActual(p){var d=new Date(p.creado),n=new Date();return d.getMonth()=
 function nombreCli(p){var c=p.clientes||CLI.find(function(x){return x.codigo===p.cliente_codigo})||{};return c.nombre_com||c.nombre||("Cliente "+p.cliente_codigo)}
 // ---------------- MI_COMISION (Albert 05/12/2026): còpia literal de la liquidació d'agents (delsol\agents\sortida\<mes>\liquidacio.json). L'app no calcula res.
 var MC={rows:null,t:0,mes:"",ag:"",exc:{}};
-function mcReset(){MC={rows:null,t:0,mes:"",ag:"",exc:{}};["miCom","comAg"].forEach(function(i){var b=$(i);if(b){b.textContent="";b.hidden=true;b.dataset.sig=""}});var ct=$("comTab");if(ct){ct.hidden=true;$("tCom").textContent=""}}
+function mcReset(){MC={rows:null,t:0,mes:"",ag:"",exc:{}};if(typeof EV!=="undefined"){EV={rows:null,t:0,camp:"base",suc:null}}var ce=$("comEvo");if(ce){ce.textContent="";ce.hidden=true}["miCom","comAg"].forEach(function(i){var b=$(i);if(b){b.textContent="";b.hidden=true;b.dataset.sig=""}});var ct=$("comTab");if(ct){ct.hidden=true;$("tCom").textContent=""}}
 function mcLoad(){if(MC.rows&&Date.now()-MC.t<300000)return Promise.resolve(MC.rows);var s=acSb();if(!s)return Promise.resolve(null);return s.from("comissions_mes").select("agent_codi,mes,nom,pct_regla,factures,base,comissio,detall,generat").order("mes",{ascending:false}).then(function(r){if(r.error)console.warn("comissions_mes",r.error);MC.rows=r.error?null:(r.data||[]);MC.t=Date.now();MC.exc={};return MC.rows},function(e){console.warn("comissions_mes",e);return null})}
+// v60 (06/12): noms d'agent en «Title Case» (ALOIS HILGERT -> Alois Hilgert), partícules en minúscula, accents intactes
+var NOM_MIN={de:1,del:1,la:1,las:1,los:1,y:1,i:1,da:1,do:1,dos:1,van:1,von:1};
+function nomTC(n){n=String(n==null?"":n).trim().replace(/\s+/g," ");if(!n)return "";return n.split(" ").map(function(w,i){var l=w.toLocaleLowerCase("es-ES");if(i&&NOM_MIN[l])return l;return l.split("-").map(function(z){return z.charAt(0).toLocaleUpperCase("es-ES")+z.slice(1)}).join("-")}).join(" ")}
 function mcMesNom(m){var k=String(m).split("-");return new Date(+k[0],+k[1]-1,1).toLocaleDateString("es-ES",{month:"long",year:"numeric"})}
 function mcCur(){var h=new Date();return h.getFullYear()+"-"+String(h.getMonth()+1).padStart(2,"0")}
 function mcPrev(){var h=new Date();var d=new Date(h.getFullYear(),h.getMonth()-1,1);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")}
@@ -2488,7 +2563,7 @@ function mcTabla(delMes,mes,enCurso){var w=$("comTab"),t=$("tCom");if(!w||!t)ret
   var hd=el("tr");["Agente","Fact.","Base","%","Comisión"].forEach(function(x,i){var th=el("th",(i?"n":"")+(W[i]?" wide":""),x);hd.appendChild(th)});var th0=el("thead");th0.appendChild(hd);t.appendChild(th0);
   var tb=el("tbody");var tf=0,tbs=0,tc=0;
   delMes.slice().sort(function(a,b){return String(a.nom||"").localeCompare(String(b.nom||""),"es",{sensitivity:"base"})}).forEach(function(r){var tr=el("tr");var pt=mcPct(r.pct_regla),pn=/%$/.test(pt);var fa=+r.factures||0,ba=+r.base||0,co=+r.comissio||0;tf+=fa;tbs+=ba;tc+=co;
-    var tdn=el("td",null,r.nom||("Agente "+r.agent_codi));tdn.title="Agente "+r.agent_codi;
+    var tdn=el("td",null,nomTC(r.nom)||("Agente "+r.agent_codi));tdn.title="Agente "+r.agent_codi;
     tdn.appendChild(el("div","hint narrow",fa+(fa===1?" factura":" facturas")+(pt?" · "+pt:"")));
     if(pt&&!pn)tdn.appendChild(el("div","hint wide",pt));
     tr.appendChild(tdn);
@@ -2511,8 +2586,8 @@ function mcRender(box,ofi,force){
     if(!meses.length){box.textContent="";box.hidden=true;box.dataset.sig="";if(ofi)mcTabla(null);return}
     if(meses.indexOf(MC.mes)<0)MC.mes=meses[0];
     var delMes=rows.filter(function(r){return r.mes===MC.mes});
-    var ags=delMes.slice().sort(function(a,b){return (a.nom||"")<(b.nom||"")?-1:1});
-    if(ofi&&!ags.some(function(r){return String(r.agent_codi)===MC.ag}))MC.ag=ags.length?String(ags[0].agent_codi):"";
+    var ags=delMes.slice().sort(function(a,b){return nomTC(a.nom).localeCompare(nomTC(b.nom),"es",{sensitivity:"base"})});
+    if(ofi&&!ags.some(function(r){return String(r.agent_codi)===MC.ag}))MC.ag=ags.length?String(ags.reduce(function(m,x){return (+x.comissio||0)>(+m.comissio||0)?x:m},ags[0]).agent_codi):"";   // v60: per defecte, l'agent amb més comissió del mes
     var r=ofi?ags.find(function(x){return String(x.agent_codi)===MC.ag}):delMes[0];
     var enCurso=MC.mes===cur;
     var sig=[quien,ofi?1:0,cur,meses.join(","),MC.mes,MC.ag,r?(r.agent_codi+"|"+r.generat+"|"+r.comissio+"|"+r.factures):"-",ofi?ags.length:0].join("~");
@@ -2524,7 +2599,7 @@ function mcRender(box,ofi,force){
     top.appendChild(el("h2",null,(ofi?(enCurso?"Comisión de ":"Comisión liquidada de "):"Mi comisión de ")+mn+(enCurso?" (en curso)":"")));
     var sel=el("div","mc-sel");
     var sm=el("select");sm.setAttribute("aria-label","Mes");meses.forEach(function(m){var o=el("option",null,mcMesNom(m)+(m===cur?" (en curso)":""));o.value=m;sm.appendChild(o)});sm.value=MC.mes;sm.addEventListener("change",function(){MC.mes=this.value;mcRender(box,ofi,true)});sel.appendChild(sm);
-    if(ofi){var sa=el("select");sa.setAttribute("aria-label","Agente");ags.forEach(function(a){var o=el("option",null,(a.nom||"Agente")+" ("+a.agent_codi+")");o.value=String(a.agent_codi);sa.appendChild(o)});sa.value=MC.ag;sa.addEventListener("change",function(){MC.ag=this.value;mcRender(box,ofi,true)});sel.appendChild(sa)}
+    if(ofi){var sa=el("select");sa.setAttribute("aria-label","Agente");ags.forEach(function(a){var o=el("option",null,(nomTC(a.nom)||"Agente")+" ("+a.agent_codi+")");o.value=String(a.agent_codi);sa.appendChild(o)});sa.value=MC.ag;sa.addEventListener("change",function(){MC.ag=this.value;mcRender(box,ofi,true)});sel.appendChild(sa)}
     top.appendChild(sel);c.appendChild(top);
     if(enCurso)c.appendChild(el("div","mc-sub","Provisional: el mes aún no está cerrado. La cifra definitiva es la de la liquidación de principios del mes siguiente."));
     if(!r){c.appendChild(el("div","mc-sub","Todavía no hay datos de este mes. Se actualiza cada mañana."));box.appendChild(c);box.hidden=false;return}
@@ -2577,8 +2652,96 @@ function renderOficina(){
   if(!rows.length){var e=el("div","empty");e.appendChild(el("b",null,fEst==="pendiente"?"Todo al día":"No hay pedidos en esta vista"));e.appendChild(el("span",null,fEst==="pendiente"?"Cuando un agente envíe un pedido aparecerá aquí al instante.":""));box.appendChild(e);return}
   rows.forEach(function(p){box.appendChild(pedidoRow(p,true))});
 }
+// ---------------- EVOLUCIÓ D'AGENTS (v60, Albert 06/12/2026, només direcció): cada agent contra ell mateix l'any anterior (mes i acumulat), base i comissió.
+// Dades: comissions_evolucio (resum de liquidacio.json de cada mes; RLS es_direccio()). Successió d'agents (p. ex. Chornet 145 ← Navarro 124): VD.dades.successio
+// (agents_successio.json, a vendes_resum, també només direcció). L'app no calcula comissions: només suma les de la liquidació.
+var EV={rows:null,t:0,camp:"base",suc:null};
+function evLoad(){var s=acSb();if(!s)return Promise.resolve(null);
+  var pR=(EV.rows&&Date.now()-EV.t<300000)?Promise.resolve(EV.rows):s.from("comissions_evolucio").select("agent_codi,mes,nom,factures,base,comissio").gte("mes",(new Date().getFullYear()-1)+"-01").then(function(r){if(r.error){console.warn("comissions_evolucio",r.error);return null}EV.rows=r.data||[];EV.t=Date.now();return EV.rows},function(e){console.warn("comissions_evolucio",e);return null});
+  var pS=EV.suc?Promise.resolve(EV.suc):(VD&&VD.dades?Promise.resolve(VD):(api.vendes?api.vendes():Promise.resolve(null))).then(function(v){var x=(v&&v.dades&&Array.isArray(v.dades.successio))?v.dades.successio:null;if(x)EV.suc=x;return x||[]},function(){return []});
+  return Promise.all([pR,pS]).then(function(x){EV.sucAra=x[1];return x[0]})}
+function evNomCurt(n){return nomTC(n)}
+function evEur(n){var a=Math.abs(n);return (n<0?"−":"")+(a>=1e4?Math.round(a/1e3).toLocaleString("es-ES")+" k€":Math.round(a).toLocaleString("es-ES")+" €")}
+function evAx(n){return n>=1e3?(Math.round(n/100)/10).toLocaleString("es-ES")+"k":String(Math.round(n))}
+function evPct(a,b){if(!(b>0))return null;return (a/b-1)*100}
+function evPill(a,b,mesTxt){var p=(a<0||b<=0)?null:evPct(a,b),s=el("span","vd-pill "+(p==null?(a>0&&!(b>0)?"ok":"nc"):p>=0?"ok":"dn"));s.textContent=p==null?(a>0&&!(b>0)?"Nuevo":"—"):(p>=0?"▲ +":"▼ ")+p.toLocaleString("es-ES",{maximumFractionDigits:Math.abs(p)<10?1:0})+"%";if(mesTxt)s.title=mesTxt;return s}
+// sèrie de 12 mesos d'un conjunt d'agents i un any
+function evSerie(codis,any,camp){var o=[0,0,0,0,0,0,0,0,0,0,0,0];(EV.rows||[]).forEach(function(r){if(codis.indexOf(+r.agent_codi)<0)return;var k=String(r.mes).split("-");if(+k[0]!==any)return;o[+k[1]-1]+=(+r[camp]||0)});return o}
+function evSum(a,fins){var t=0;for(var i=0;i<fins;i++)t+=a[i]||0;return t}
+var EV_MES=["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"],EV_MESL=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+// gràfic: barres 2026 (blau, degradat) i línia 2025 (taronja, discontínua, fina)
+var EV_GID=0;
+function evChart(box,a0,a1,o){o=o||{};box.textContent="";box.className="vd-c evo-c";
+  var W=Math.max(240,box.clientWidth||320),H=o.h||(W<520?190:240),mini=!!o.mini,L=mini?4:34,R=mini?4:8,Tp=mini?6:10,B=mini?16:22,M=o.M||12,mx=0,i;
+  for(i=0;i<12;i++){if(i<M)mx=Math.max(mx,a0[i]);mx=Math.max(mx,a1[i])}
+  var st=vdNice(mx/(mini?2:3)),top=Math.max(st,Math.ceil(mx/st)*st),y=function(v){return Tp+(H-Tp-B)*(1-Math.max(0,v)/top)};
+  var s=sv("svg",{viewBox:"0 0 "+W+" "+H,width:W,height:H,role:"img","aria-label":o.aria||"Evolución mensual"});
+  var gid="evg"+(++EV_GID),df=sv("defs",{}),lg=sv("linearGradient",{id:gid,x1:0,y1:0,x2:0,y2:1});lg.appendChild(sv("stop",{offset:"0%",style:"stop-color:var(--y0);stop-opacity:1"}));lg.appendChild(sv("stop",{offset:"100%",style:"stop-color:var(--y0);stop-opacity:.45"}));df.appendChild(lg);s.appendChild(df);
+  if(!mini)for(var t=st;t<=top+1e-6;t+=st){s.appendChild(sv("line",{x1:L,x2:W-R,y1:y(t),y2:y(t),"class":"gr"}));s.appendChild(svT(L-5,y(t)+4,evAx(t),"ax","end"))}
+  var cw=(W-L-R)/12,bw=Math.max(3,Math.min(mini?10:22,cw*.56)),cx=function(m){return L+cw*(m-.5)};
+  for(i=0;i<M;i++){var v=a0[i];if(!(v>0))continue;var x=cx(i+1)-bw/2,yy=y(v),h=y(0)-yy,r=Math.min(mini?2:4,bw/2,h);
+    s.appendChild(sv("path",{d:"M"+x+","+y(0)+"V"+(yy+r)+"Q"+x+","+yy+" "+(x+r)+","+yy+"H"+(x+bw-r)+"Q"+(x+bw)+","+yy+" "+(x+bw)+","+(yy+r)+"V"+y(0)+"Z",fill:"url(#"+gid+")","class":"e-bar"+(o.parc&&i===M-1?" parc":"")}))}
+  var d="",last=null;for(i=0;i<12;i++){if(a1[i]==null)continue;d+=(d?"L":"M")+cx(i+1)+","+y(a1[i]);last=i}
+  if(d){s.appendChild(sv("path",{d:d,"class":"e-ln"}));for(i=0;i<12;i++)s.appendChild(sv("circle",{cx:cx(i+1),cy:y(a1[i]),r:mini?2:3,"class":"e-dt"}))}
+  s.appendChild(sv("line",{x1:L,x2:W-R,y1:y(0),y2:y(0),"class":"bs"}));
+  for(var m=1;m<=12;m++)s.appendChild(svT(cx(m),H-(mini?3:6),(mini||cw<34)?EV_MES[m-1].charAt(0).toUpperCase():EV_MES[m-1],"ax"+(mini?" mi":""),"middle"));
+  if(!mini){var hit=sv("rect",{x:L,y:0,width:W-L-R,height:H-B,"class":"hit"});s.appendChild(hit);
+    var mAt=function(e){var rc=s.getBoundingClientRect(),px=(e.clientX-rc.left)*W/rc.width;return Math.max(1,Math.min(12,Math.round((px-L)/cw+.5)))};
+    var tip=function(e){var m=mAt(e);vdTip(box,cx(m)*box.clientWidth/W,EV_MESL[m-1],[{i:0,a:o.l0||"2026",t:m<=M?evEur(a0[m-1]):"—"},{i:1,a:o.l1||"2025",t:evEur(a1[m-1])}])};
+    hit.addEventListener("pointermove",function(e){if(e.pointerType==="mouse")tip(e)});hit.addEventListener("click",tip);hit.addEventListener("pointerleave",function(){vdTipOff(box)})}
+  box.appendChild(s)}
+function evLeg(box,l0,l1){box.textContent="";var a=el("span"),i0=el("i","e-sw0");a.appendChild(i0);a.appendChild(document.createTextNode(l0));var b=el("span"),i1=el("i","e-sw1");b.appendChild(i1);b.appendChild(document.createTextNode(l1));box.appendChild(a);box.appendChild(b)}
+// grups d'agents (successió: el nou suma l'anterior a l'any actual si suma_any_actual; l'any anterior = anterior + el seu propi)
+function evGrups(Y){var rows=EV.rows||[],noms={},codis={};rows.forEach(function(r){var c=+r.agent_codi;codis[c]=1;var k=String(r.mes);if(!noms[c]||k>noms[c].k)noms[c]={k:k,n:r.nom}});
+  var suc=EV.sucAra||EV.suc||[],absorbits={},G=[];
+  suc.forEach(function(x){var a=+x.agent,b=+x.anterior;if(!a||!b||!codis[a])return;absorbits[b]=1;G.push({codi:a,nom:nomTC(x.nom)||evNomCurt(noms[a]&&noms[a].n),c0:x.suma_any_actual===false?[a]:[a,b],c1:[a,b],et:x.etiqueta||((x.nom||"")+" "+Y+" vs "+(x.anterior_nom||b)+" "+(Y-1)),suc:true})});
+  Object.keys(codis).forEach(function(k){var c=+k;if(absorbits[c]||G.some(function(g){return g.codi===c}))return;G.push({codi:c,nom:evNomCurt(noms[c]&&noms[c].n)||("Agente "+c),c0:[c],c1:[c],et:"",suc:false})});
+  return G}
+function renderEvo(){var box=$("comEvo");if(!box)return;if(!isDir){box.textContent="";box.hidden=true;return}   // només direcció (i la RLS de comissions_evolucio també)
+  var quien=uid;
+  evLoad().then(function(rows){if(uid!==quien)return;if(!rows||!rows.length){box.hidden=true;return}
+    var h=new Date(),Y=h.getFullYear(),M=h.getMonth()+1,T=M-1,camp=EV.camp,ct=camp==="base"?"Base":"Comisión";
+    box.textContent="";box.hidden=false;
+    var hd=el("div","evo-hd");var tt=el("div");tt.appendChild(el("h2",null,"Evolución "+Y+" vs "+(Y-1)));tt.appendChild(el("div","sub","Cada agente contra sí mismo el año anterior · facturas, base comisionable sin IVA (como la liquidación), abonos restados · sólo dirección"));hd.appendChild(tt);
+    var sg=el("div","vd-seg evo-seg");[["base","Base"],["comissio","Comisión"]].forEach(function(q){var b=el("button",camp===q[0]?"on":"",q[1]);b.type="button";b.onclick=function(){EV.camp=q[0];renderEvo()};sg.appendChild(b)});hd.appendChild(sg);box.appendChild(hd);
+    var G=evGrups(Y),TOTS=[];rows.forEach(function(r){var c=+r.agent_codi;if(TOTS.indexOf(c)<0)TOTS.push(c)});var tot0=evSerie(TOTS,Y,camp),tot1=evSerie(TOTS,Y-1,camp);   // total = tots els agents, cadascun una vegada
+    var acT=T>=1?" (ene–"+EV_MES[T-1]+")":"";
+    // KPI
+    var k=el("div","evo-k"),kp=function(cl,l,v,a,b,nota){var d=el("div","t "+cl);d.appendChild(el("div","l",l));d.appendChild(el("div","n",v));var c=el("div","c");if(a!=null)c.appendChild(evPill(a,b));if(nota)c.appendChild(el("span",null,nota));d.appendChild(c);k.appendChild(d)};
+    var y0=evSum(tot0,T),y1=evSum(tot1,T);
+    kp("a0",ct+" acumulada "+Y+acT,evEur(y0),y0,y1,(Y-1)+": "+evEur(y1));
+    if(T>=1)kp("a1",EV_MESL[T-1].charAt(0).toUpperCase()+EV_MESL[T-1].slice(1)+" "+Y+" (cerrado)",evEur(tot0[T-1]),tot0[T-1],tot1[T-1],(Y-1)+": "+evEur(tot1[T-1]));
+    kp("a2",EV_MESL[M-1].charAt(0).toUpperCase()+EV_MESL[M-1].slice(1)+" (en curso)",evEur(tot0[M-1]),null,null,"provisional · "+(Y-1)+" entero: "+evEur(tot1[M-1]));
+    var up=0,dn=0;G.forEach(function(g){var a=evSum(evSerie(g.c0,Y,camp),T),b=evSum(evSerie(g.c1,Y-1,camp),T);if(!(a||b))return;if(a>=b)up++;else dn++});
+    var dk=el("div","t a3");dk.appendChild(el("div","l","Agentes"+acT));var dn2=el("div","n");var su=el("span","evo-up","▲ "+up),sd=el("span","evo-dn","▼ "+dn);dn2.appendChild(su);dn2.appendChild(document.createTextNode(" "));dn2.appendChild(sd);dk.appendChild(dn2);dk.appendChild(el("div","c","al alza / a la baja"));k.appendChild(dk);
+    box.appendChild(k);
+    // gràfic total
+    var ch=el("div","evo-ch");ch.appendChild(el("h3",null,"Total agentes · "+ct.toLowerCase()+" por mes"));var lg=el("div","vd-leg evo-leg");evLeg(lg,String(Y),String(Y-1));ch.appendChild(lg);var cb=el("div");ch.appendChild(cb);box.appendChild(ch);
+    evChart(cb,tot0,tot1,{M:M,parc:true,l0:String(Y),l1:String(Y-1),aria:"Total agentes "+Y+" contra "+(Y-1)});
+    ch.appendChild(el("p","vd-hint","Barras: "+Y+" (el mes en curso, más claro, es provisional). Línea discontinua: "+(Y-1)+". Toca un mes para ver las cifras."));
+    // targetes per agent
+    box.appendChild(el("h3","evo-h3","Por agente · "+ct.toLowerCase()+acT));
+    if(T<1)box.appendChild(el("p","vd-hint","Todavía no hay ningún mes cerrado este año: el acumulado empieza a contar cuando se cierre enero."));
+    var gr=el("div","evo-g");box.appendChild(gr);
+    G.map(function(g){var a0=evSerie(g.c0,Y,camp),a1=evSerie(g.c1,Y-1,camp);return {g:g,a0:a0,a1:a1,y0:evSum(a0,T),y1:evSum(a1,T)}}).filter(function(o){return o.y0||o.y1||o.a0[M-1]}).sort(function(a,b){return b.y0-a.y0}).forEach(function(o){
+      var p=evPct(o.y0,o.y1),cd=el("button","evo-a "+(p==null?(o.y0>0?"ok":""):p>=0?"ok":"dn"));cd.type="button";
+      var t1=el("div","r1");t1.appendChild(el("div","nm",o.g.nom));t1.appendChild(el("div","v",evEur(o.y0)));cd.appendChild(t1);
+      var t2=el("div","r2");t2.appendChild(evPill(o.y0,o.y1));t2.appendChild(el("span",null,(Y-1)+": "+evEur(o.y1)));if(T>=1)t2.appendChild(el("span",null,EV_MES[T-1]+": "+evEur(o.a0[T-1])+" vs "+evEur(o.a1[T-1])));cd.appendChild(t2);
+      if(o.g.et)cd.appendChild(el("div","et",o.g.et));
+      var mc=el("div","mini");cd.appendChild(mc);cd.onclick=function(){evAgent(o.g,Y,M,T)};gr.appendChild(cd);evChart(mc,o.a0,o.a1,{M:M,parc:true,mini:true,h:70,aria:o.g.nom})});
+    box.appendChild(el("p","vd-hint","Verde: por encima del año anterior en el acumulado; rojo: por debajo. Comparación con los mismos meses cerrados"+acT+". Toca un agente para ver el detalle mes a mes."));
+  }).catch(function(e){console.warn("renderEvo",e);box.hidden=true})}
+function evAgent(g,Y,M,T){var body=vdSheet(g.nom,g.et||("Agente "+g.codi+" · "+Y+" vs "+(Y-1)));
+  [["base","Base"],["comissio","Comisión"]].forEach(function(q){var a0=evSerie(g.c0,Y,q[0]),a1=evSerie(g.c1,Y-1,q[0]),y0=evSum(a0,T),y1=evSum(a1,T);
+    vdH(body,q[1]+" · acumulado"+(T>=1?" ene–"+EV_MES[T-1]:""));var r=el("div","evo-sr");r.appendChild(el("b",null,evEur(y0)));r.appendChild(evPill(y0,y1));r.appendChild(el("span",null,(Y-1)+": "+evEur(y1)));body.appendChild(r);
+    var lg=el("div","vd-leg evo-leg");evLeg(lg,String(Y),String(Y-1));body.appendChild(lg);var cb=el("div");body.appendChild(cb);evChart(cb,a0,a1,{M:M,parc:true,h:200,l0:String(Y),l1:String(Y-1)});
+    var tb=el("div","vd-mt evo-mt"),hd=el("div","h");["Mes",String(Y),String(Y-1),"%"].forEach(function(x){hd.appendChild(el("span",null,x))});tb.appendChild(hd);
+    for(var m=1;m<=M;m++){if(!a0[m-1]&&!a1[m-1])continue;var rw=el("div","r");rw.appendChild(el("span",null,EV_MES[m-1]+(m===M?" *":"")));rw.appendChild(el("span",a0[m-1]<0?"vd-dn":null,evEur(a0[m-1])));rw.appendChild(el("span",a1[m-1]<0?"vd-dn":null,evEur(a1[m-1])));var pc=el("span");pc.appendChild(evPill(a0[m-1],a1[m-1]));rw.appendChild(pc);tb.appendChild(rw)}
+    body.appendChild(tb)});
+  body.appendChild(el("p","vd-hint","* mes en curso, provisional. Mismos datos que la liquidación mensual de agentes (sólo facturas)."))}
 function renderComisiones(){
   mcRender($("comAg"),true);   // quadre + taula de tots els agents (comissions_mes = liquidacio.json). La taula antiga de comandes amb albarà s'ha tret (Albert 06/12/2026)
+  renderEvo();   // v60: evolució anual (només direcció)
 }
 
 // ---------------- Hojas ----------------
