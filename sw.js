@@ -1,8 +1,8 @@
-// Service worker: guarda la "carcasa" de la app para abrirla rápido y sin cobertura.
-// Los datos (clientes, pedidos) siempre se piden a Supabase; nunca se cachean aquí.
+﻿// Service worker: guarda la "carcasa" de la app para abrirla rÃ¡pido y sin cobertura.
+// Los datos (clientes, pedidos) siempre se piden a Supabase; nunca se cachean aquÃ­.
 // v49: si el servidor de la web no responde en 4 s (p. ej. bloqueos de LaLiga a Cloudflare),
-// se abre la copia guardada en el móvil en lugar de quedarse la pantalla negra.
-const V = "carlett-pedidos-v65";
+// se abre la copia guardada en el mÃ³vil en lugar de quedarse la pantalla negra.
+const V = "carlett-pedidos-v66";
 const SHELL = ["./", "config.js", "fotos.js", "demo.js", "alta_cliente.js", "gastos.js", "manifest.webmanifest",
   "icon.svg", "icon-192.png", "icon-512.png", "vendor/supabase-2.45.4.js"];
 const ESPERA_MS = 4000;
@@ -19,7 +19,7 @@ self.addEventListener("fetch", e => {
   });
   const guardat = () => caches.match(e.request, { ignoreSearch: e.request.mode === "navigate" })
     .then(r => r || (e.request.mode === "navigate" ? caches.match("./") : undefined));
-  // red primero (para recibir actualizaciones); si tarda más de 4 s o falla, la copia guardada
+  // red primero (para recibir actualizaciones); si tarda mÃ¡s de 4 s o falla, la copia guardada
   e.respondWith(new Promise(resolve => {
     let fet = false;
     const usaGuardat = () => guardat().then(r => { if (r && !fet) { fet = true; resolve(r); } return r; });
