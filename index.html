@@ -2045,7 +2045,7 @@ function renderCRM(){
 // ---------------- ACCESSOS (Albert 02/12/2026: «totes les opcions, 1,2,3,4»): registre de cada accés, alertes, tancar sessió i bloquejar. Només DIRECCIÓ ----------------
 // L'app apunta: login, obertura (com a molt 1 cop cada 30 min per aparell) i login_fallit, via la funció «registre-acces» (la IP la posa el servidor).
 // La ciutat/país els omple el PC amb la base DB-IP (fora de línia). Tancar sessió: perfiles.sessio_revocada_at; l'app ho mira en obrir-se i cada 3 min.
-var AC=[],AC_PERF=[],AC_OK=false,AC_US={},AC_CONF={},AC_F={u:"",d:"7"},AC_V="v64";
+var AC=[],AC_PERF=[],AC_OK=false,AC_US={},AC_CONF={},AC_F={u:"",d:"7"},AC_V="v65";
 function acSb(){return api&&api.sb?api.sb:null}
 function acAparell(){try{var a=localStorage.getItem("crAparell");if(!a){a=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():(Date.now().toString(36)+Math.random().toString(36).slice(2));localStorage.setItem("crAparell",a)}return a}catch(e){return null}}
 function acInfo(){var u=navigator.userAgent||"";var mob=/Mobi|Android|iPhone|iPad/i.test(u);
@@ -2076,10 +2076,12 @@ function acCarrega(){var s=acSb();if(!s)return Promise.resolve();var des=new Dat
     AC_US={};var us=r[2]&&r[2].data&&r[2].data.usuaris;(us||[]).forEach(function(x){AC_US[x.id]=x});
     var n=AC.filter(function(a){return acAlerta(a)&&(Date.now()-new Date(a.ts))<864e5}).length;var c=$("cnt-accessos");if(c){c.textContent=String(n);c.hidden=!n}
     if(view==="accessos")renderAccessos()})}
-function acAlerta(a){return a.tipus==="login_fallit"||a.nou_aparell||a.nou_pais||a.hora_rara}
+function acAlerta(a){return a.tipus==="login_fallit"||a.nou_aparell||a.nou_pais||a.hora_rara||a.regio==="xarxa_no_habitual"||a.regio==="xarxa_amagada"}
 function acBloq(id){var x=AC_US[id];return !!(x&&x.bloquejat_fins&&new Date(x.bloquejat_fins)>new Date())}
 function acQuan(d){var x=new Date(d);return x.toLocaleDateString("ca-ES",{day:"numeric",month:"short"})+" "+x.toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"})}
-function acLloc(a){var t=[a.ciutat,a.pais].filter(Boolean).join(", ");return t||(a.geo_fet?"ubicació desconeguda":"ubicació pendent")}
+// v65 (07/12/2026, Albert «Alcorcón és impossible»): la ciutat per IP no és fiable; es mostra el país i l'operador. regio = classe de xarxa (la posa el PC).
+function acLloc(a){if(a.regio==="xarxa_habitual")return [acPais(a.pais),a.ciutat].filter(Boolean).join(" · ");if(a.regio==="xarxa_amagada")return "IP amagada (iPhone o VPN)";if(a.regio==="xarxa_no_habitual")return [a.ciutat,acPais(a.pais)].filter(Boolean).join(" · ");var t=[a.ciutat,a.pais].filter(Boolean).join(", ");return t||(a.geo_fet?"ubicació desconeguda":"ubicació pendent")}
+function acPais(p){return p==="España"?"Espanya":p}
 function acNom(a){return a.nom||a.email||"(desconegut)"}
 // 02/12/2026 (Albert: «ha de ser molt més visual, fàcil de veure ràpid; els números amb les lletres massa junts»; «Aracely 7 dies sense entrar no pot ser»).
 // Últim accés de cada persona = el més recent entre el registre d'accessos (des del 2/12) i l'últim inici de sessió a l'app (Supabase Auth).
@@ -2092,7 +2094,7 @@ function acUlt(id){var t=0;AC.forEach(function(a){if(a.user_id===id&&a.tipus!=="
 function acFa(t){if(!t)return "mai";var m=Math.round((Date.now()-t)/60000);if(m<2)return "ara mateix";if(m<60)return "fa "+m+" min";var h=Math.round(m/60);if(h<24)return "fa "+h+" h";var d=Math.round(h/24);return d===1?"ahir":"fa "+d+" dies"}
 function acIni(n){return String(n||"?").split(/\s+/).filter(Boolean).slice(0,2).map(function(w){return w.charAt(0).toUpperCase()}).join("")}
 function acDia(d){var x=new Date(d),a=new Date(),ah=new Date();ah.setDate(a.getDate()-1);if(x.toDateString()===a.toDateString())return "Avui";if(x.toDateString()===ah.toDateString())return "Ahir";return x.toLocaleDateString("ca-ES",{weekday:"long",day:"numeric",month:"long"})}
-function acQue(a){var q=[];if(a.tipus==="login_fallit")q.push(["⛔","Contrasenya incorrecta","red"]);if(a.nou_pais)q.push(["🌍","País nou","red"]);if(a.nou_aparell)q.push(["🆕","Aparell nou","amb"]);if(a.hora_rara)q.push(["🌙","Fora d'hores","amb"]);return q}
+function acQue(a){var q=[];if(a.tipus==="login_fallit")q.push(["⛔","Contrasenya incorrecta","red"]);if(a.nou_pais)q.push(["🌍","País nou","red"]);if(a.nou_aparell)q.push(["🆕","Aparell nou","amb"]);if(a.hora_rara)q.push(["🌙","Fora d'hores","amb"]);if(a.regio==="xarxa_no_habitual")q.push(["🔴","Connexió no habitual","red"]);if(a.regio==="xarxa_amagada")q.push(["🕶️","IP amagada","amb"]);return q}
 function renderAccessos(){var box=$("acBox");if(!box)return;box.textContent="";
   var set=Date.now()-7*864e5,w=AC.filter(function(a){return new Date(a.ts)>=set});
   var actius=(AC_PERF||[]).filter(function(p){return p.activo});
@@ -2123,7 +2125,7 @@ function renderAccessos(){var box=$("acBox");if(!box)return;box.textContent="";
     var c=el("button","ac-u "+est+(AC_F.u===p.id?" sel":""));c.type="button";c.onclick=function(){AC_F.u=AC_F.u===p.id?"":p.id;renderAccessos()};
     var av=el("div","ac-av",acIni(p.nombre));c.appendChild(av);var m=el("div","ac-um");m.appendChild(el("b",null,p.nombre));
     var ult=AC.filter(function(a){return a.user_id===p.id&&a.tipus!=="login_fallit"})[0];
-    m.appendChild(el("span","ac-uf",bl?"⛔ Bloquejat":ult?acCurt(ult.ts)+" · "+(ult.ciutat||"ubicació en curs")+" "+(ult.dispositiu==="mòbil"?"📱":"💻"):!t?"encara sense dades":acFa(t)));if(t&&!bl)m.appendChild(el("small",null,ult?acSessio(ult):"últim inici de sessió: "+acCurt(t)));
+    m.appendChild(el("span","ac-uf",bl?"⛔ Bloquejat":ult?acCurt(ult.ts)+" · "+(ult.geo_fet?acLloc(ult):"ubicació en curs")+" "+(ult.dispositiu==="mòbil"?"📱":"💻"):!t?"encara sense dades":acFa(t)));if(t&&!bl)m.appendChild(el("small",null,ult?acSessio(ult):"últim inici de sessió: "+acCurt(t)));
     var ub=ult?acQue(ult):[];if(ub.length){var bb=el("div","ac-bgs");ub.forEach(function(x){bb.appendChild(el("span","ac-bg "+x[2],x[0]+" "+x[1]))});m.appendChild(bb)}c.appendChild(m);
     c.appendChild(el("i","ac-dot"));gr.appendChild(c)});
   sp.appendChild(gr);sp.appendChild(el("p","ac-nota","🟢 menys de 24 h · 🟡 24-48 h · 🟠 48-72 h · 🔴 més de 72 h · ⚪ sense dades · ⛔ bloquejat. El registre detallat comença el "+new Date(AC_INICI).toLocaleDateString("ca-ES",{day:"numeric",month:"long"})+"; abans només es coneix l'últim inici de sessió."));
@@ -2155,7 +2157,7 @@ function renderAccessos(){var box=$("acBox");if(!box)return;box.textContent="";
       cb.onclick=function(){acSb().rpc("marcar_aparell",{p_user:a.user_id,p_aparell:a.aparell_id,p_confianca:!conf}).then(function(rr){if(rr.error)throw rr.error;acCarrega()}).catch(function(e){alert("No s'ha pogut: "+(e.message||e))})};m.appendChild(cb)}
     r.appendChild(m);sa.appendChild(r)});
   box.appendChild(sa);
-  var ft=el("p","tq-foot");ft.appendChild(document.createTextNode("Ubicació aproximada per la connexió a internet (al mòbil sovint surt una ciutat propera). Els registres s'esborren sols als 90 dies. "));var at=el("a",null,"IP Geolocation by DB-IP");at.href="https://db-ip.com";at.target="_blank";at.rel="noopener";ft.appendChild(at);box.appendChild(ft)}
+  var ft=el("p","tq-foot");ft.appendChild(document.createTextNode("País i operador de la connexió a internet (la ciutat per IP no és fiable i no es mostra). 🔴 connexió no habitual: wifi d'hotel o pública, empresa, servidor, VPN o operador estranger. 🕶️ IP amagada: iPhone o VPN que amaguen on és. Els registres s'esborren sols als 90 dies. "));var at=el("a",null,"IP Geolocation by DB-IP");at.href="https://db-ip.com";at.target="_blank";at.rel="noopener";ft.appendChild(at);box.appendChild(ft)}
 
 // 02/12/2026 (Albert: «necessito ubicació i hora i tancament»): cada obertura és una SESSIÓ amb entrada, senyal de vida cada 5 min i sortida.
 // La fila la crea «registre-acces» (torna l'id); aquí es guarda a l'aparell i s'envien «batec» i «sortida» sobre aquella fila.
