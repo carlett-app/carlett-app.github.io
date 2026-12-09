@@ -2101,7 +2101,7 @@ function renderCRM(){
 // ---------------- ACCESSOS (Albert 02/12/2026: «totes les opcions, 1,2,3,4»): registre de cada accés, alertes, tancar sessió i bloquejar. Només DIRECCIÓ ----------------
 // L'app apunta: login, obertura (com a molt 1 cop cada 30 min per aparell) i login_fallit, via la funció «registre-acces» (la IP la posa el servidor).
 // La ciutat/país els omple el PC amb la base DB-IP (fora de línia). Tancar sessió: perfiles.sessio_revocada_at; l'app ho mira en obrir-se i cada 3 min.
-var AC=[],AC_PERF=[],AC_OK=false,AC_US={},AC_CONF={},AC_F={u:"",d:"7"},AC_V="v68";
+var AC=[],AC_PERF=[],AC_OK=false,AC_US={},AC_CONF={},AC_F={u:"",d:"7"},AC_V="v69";
 function acSb(){return api&&api.sb?api.sb:null}
 function acAparell(){try{var a=localStorage.getItem("crAparell");if(!a){a=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():(Date.now().toString(36)+Math.random().toString(36).slice(2));localStorage.setItem("crAparell",a)}return a}catch(e){return null}}
 function acInfo(){var u=navigator.userAgent||"";var mob=/Mobi|Android|iPhone|iPad/i.test(u);
@@ -2768,9 +2768,11 @@ function mcTabla(delMes,mes,enCurso){var w=$("comTab"),t=$("tCom");if(!w||!t)ret
     [String(fa),eur(ba),pn?pt:(pt?"varios":""),eur(co)].forEach(function(v,i){var td=el("td","n"+(W[i+1]?" wide":""),v);if((i===1&&ba<0)||(i===3&&co<0))td.classList.add("mc-neg");tr.appendChild(td)});tb.appendChild(tr)});
   var tr=el("tr");tr.style.fontWeight="600";var tdt=el("td",null,"Total");tdt.appendChild(el("div","hint narrow",tf+" facturas"));tr.appendChild(tdt);[String(tf),eur(Math.round(tbs*100)/100),"",eur(Math.round(tc*100)/100)].forEach(function(v,i){tr.appendChild(el("td","n"+(W[i+1]?" wide":""),v))});tb.appendChild(tr);
   t.appendChild(tb);w.hidden=false}
+// v69 (Albert 09/12/2026 «Amagar Mi comisión»): agents que NO veuen el bloc «Mi comisión» (Operatel 37: 0 %, factura mensual pròpia). L'oficina/direcció ho veu tot igual.
+var AGENTS_SENSE_COMISSIO=[37];
 function mcRender(box,ofi,force){
   if(!box)return;
-  if(!ofi&&(!me||me.agente_codigo==null||me.agente_codigo==="")){box.textContent="";box.hidden=true;box.dataset.sig="";return}   // usuari sense agent: no hi ha «Mi comisión»
+  if(!ofi&&(!me||me.agente_codigo==null||me.agente_codigo===""||AGENTS_SENSE_COMISSIO.indexOf(+me.agente_codigo)>=0)){box.textContent="";box.hidden=true;box.dataset.sig="";return}   // usuari sense agent: no hi ha «Mi comisión»
   var quien=uid;
   mcLoad().then(function(rows){
     if(uid!==quien)return;   // ha canviat l'usuari mentre es carregava
