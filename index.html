@@ -557,6 +557,7 @@ table.t .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap
   <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
   <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
   <symbol id="i-out" viewBox="0 0 24 24"><path d="M15 4h4v16h-4"/><path d="M10 8l-4 4 4 4M6 12h10"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3M14 9l2 2"/></symbol>
   <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M5 11v9h14v-9"/></symbol>
   <symbol id="i-dots" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></symbol>
 </svg>
@@ -574,7 +575,8 @@ table.t .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap
       <div id="lErr" class="err" hidden></div>
       <div id="lOk" class="okmsg" hidden></div>
       <button class="btn white block" type="submit" id="lBtn">Entrar</button>
-      <button class="btn ghost" type="button" id="lReset">He olvidado mi contraseña</button>
+      <button class="btn ghost" type="button" id="lReset" hidden>He olvidado mi contraseña</button><!-- v67: amagat (Supabase sense SMTP propi: el correu no arriba a adreces externes) -->
+      <p class="hint" id="lOlvido" style="margin:12px 0 0;font-size:13px;text-align:center">¿Has olvidado la contraseña? Llama a Carlett: <a href="tel:+34930160036" style="color:inherit;font-weight:600;white-space:nowrap">930 160 036</a></p>
     </form>
     <p class="hint" style="margin:10px 0 0;font-size:12px;opacity:.8">Por seguridad, se registran los accesos: fecha, hora, ubicación aproximada y dispositivo.</p>
     <a class="btn ghost" id="lInstall" href="instalar" style="text-decoration:none;justify-content:center">📲 Instalar la app en este dispositivo</a>
@@ -589,7 +591,7 @@ table.t .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap
       <div class="bar">
         <svg class="logo-svg" viewBox="0 0 863.08 239.34" role="img" aria-label="Carlett"><use href="#carlett-logo"/></svg>
         <span class="app-name" id="appName">APP</span>
-        <div class="who"><span class="name" id="whoName"></span><span class="avatar" id="whoIni"></span><button class="iconbtn" id="btnOut" type="button" title="Cerrar sesión" aria-label="Cerrar sesión"><svg class="i"><use href="#i-out"/></svg></button></div>
+        <div class="who"><span class="name" id="whoName"></span><span class="avatar" id="whoIni"></span><button class="iconbtn" id="btnPwd" type="button" title="Cambiar contraseña" aria-label="Cambiar contraseña"><svg class="i"><use href="#i-key"/></svg></button><button class="iconbtn" id="btnOut" type="button" title="Cerrar sesión" aria-label="Cerrar sesión"><svg class="i"><use href="#i-out"/></svg></button></div>
       </div>
       <nav class="tabs" role="tablist" id="tabs"></nav>
     </div>
@@ -880,7 +882,7 @@ function supabaseApi(){
     session:function(){return sb.auth.getSession().then(function(r){return r.data.session})},
     login:function(e,p){return sb.auth.signInWithPassword({email:e,password:p}).then(chk)},
     reset:function(e){return sb.auth.resetPasswordForEmail(e,{redirectTo:location.origin+location.pathname}).then(chk)},
-    setPassword:function(p){return sb.auth.updateUser({password:p}).then(chk)},
+    setPassword:function(p){return sb.auth.updateUser({password:p,data:{cambiar_password:false}}).then(chk)},   // v67: també treu la marca de «primera entrada»
     logout:function(){return sb.auth.signOut()},
     refresh:function(){return sb.auth.refreshSession().then(function(r){return r&&r.data?r.data.session:null}).catch(function(){return null})},
     perfil:function(){return sb.auth.getUser().then(function(r){return sb.from("perfiles").select("*").eq("id",r.data.user.id).single().then(chk)})},
@@ -950,7 +952,7 @@ var order=null;
 (function(){var h=pick(FOTOS.login||FOTOS.hero);if(h){var li=$("loginImg");li.src=h;li.hidden=false;li.onerror=function(){li.hidden=true}}})();
 
 // ---------------- Login ----------------
-function showLogin(msg){bootOk();var dpo=document.querySelector(".dir-pop");if(dpo&&dpo._tanca)dpo._tanca();CM=null;var cb=$("cmBox");if(cb)cb.textContent="";$("vApp").hidden=true;$("vLogin").hidden=false;$("lErr").hidden=!msg;$("lErr").textContent=msg||""}
+function showLogin(msg){SHEET_LOCK=false;$("sheet").hidden=true;document.body.style.overflow="";/* v67: mai deixar la fulla bloquejada damunt del login */bootOk();var dpo=document.querySelector(".dir-pop");if(dpo&&dpo._tanca)dpo._tanca();CM=null;var cb=$("cmBox");if(cb)cb.textContent="";$("vApp").hidden=true;$("vLogin").hidden=false;$("lErr").hidden=!msg;$("lErr").textContent=msg||""}
 function showLoginErr(m){$("lErr").textContent=m;$("lErr").hidden=false;$("lOk").hidden=true}
 $("fLogin").addEventListener("submit",function(e){
   e.preventDefault();var em=$("lEmail").value.trim().toLowerCase(),pw=$("lPass").value.replace(/\s+/g,"");
@@ -962,6 +964,34 @@ $("lReset").addEventListener("click",function(){
   var em=$("lEmail").value.trim();if(!em){showLoginErr("Escribe tu email y vuelve a pulsar.");return}
   api.reset(em).then(function(){$("lOk").textContent="Te hemos enviado un email para crear una contraseña nueva.";$("lOk").hidden=false;$("lErr").hidden=true}).catch(function(){showLoginErr("No se ha podido enviar el email. Prueba en unos minutos.")});
 });
+// v67 (Albert 09/12): contrasenya pròpia. obligat=true -> primera entrada (user_metadata.cambiar_password), no es pot tancar.
+function pwSheet(obligat){
+  sheet(function(b){
+    b.appendChild(el("h3",null,obligat?"Crea tu contraseña":"Cambiar contraseña"));
+    b.appendChild(el("p","muted",obligat?"Es tu primera entrada. Elige una contraseña que solo sepas tú (mínimo 8 caracteres). La usarás a partir de ahora en el móvil y en el ordenador.":"Escribe tu nueva contraseña (mínimo 8 caracteres)."));
+    function camp(t){var l=el("label","f",t);var i=document.createElement("input");i.type="password";i.autocomplete="new-password";l.appendChild(i);b.appendChild(l);return i}
+    var p1=camp("Nueva contraseña"),p2=camp("Repite la contraseña");
+    var er=el("div","err");er.hidden=true;er.id="pwErr";b.appendChild(er);
+    var s=el("button","btn primary block","Guardar");s.type="button";s.id="pwSave";s.style.marginTop="14px";b.appendChild(s);
+    function msg(t){er.textContent=t;er.hidden=false}
+    s.addEventListener("click",function(){
+      var a=p1.value,c=p2.value;er.hidden=true;
+      if(a.length<8){msg("La contraseña debe tener al menos 8 caracteres.");return}
+      if(a!==c){msg("Las dos contraseñas no coinciden.");return}
+      s.disabled=true;s.textContent="Guardando…";
+      api.setPassword(a).then(function(){SHEET_LOCK=false;closeSheet();toast("Contraseña guardada")}).catch(function(e){console.error(e);var m=((e&&e.message)||"")+" "+((e&&e.code)||"");
+        msg(/different|same_password/i.test(m)?"La contraseña nueva debe ser distinta de la provisional.":/weak|short|length/i.test(m)?"Contraseña demasiado débil: usa al menos 8 caracteres.":/reauth|jwt|expired|session|401/i.test(m)?"Tu sesión ha caducado. Cierra sesión, vuelve a entrar y repite.":"No se ha podido guardar. Revisa la conexión y vuelve a pulsar Guardar.");
+        s.disabled=false;s.textContent="Guardar"});
+    });
+    p2.addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();s.click()}});
+    var x=el("button","btn ghost block",obligat?"Cerrar sesión":"Cancelar");x.type="button";x.style.marginTop="8px";
+    x.addEventListener("click",obligat?function(){SHEET_LOCK=false;closeSheet();$("btnOut").click()}:closeSheet);b.appendChild(x);
+    setTimeout(function(){try{p1.focus()}catch(e){}},50);
+  });
+  SHEET_LOCK=!!obligat;
+}
+function pwPrimera(){if(!api.session||location.hash.indexOf("type=recovery")>=0)return;api.session().then(function(s){var md=s&&s.user&&s.user.user_metadata;if(md&&md.cambiar_password===true)pwSheet(true)}).catch(function(){})}
+$("btnPwd").addEventListener("click",function(){pwSheet(false)});
 $("btnOut").addEventListener("click",function(){acEnvia("sortida",true);acLS("crSessio","");api.logout().then(function(){location.hash="";location.reload()})});
 
 // ---------------- Arranque ----------------
@@ -974,7 +1004,7 @@ function start(){
     $("whoName").textContent=p.nombre;$("whoIni").textContent=initials(p.nombre);
     var h=pick(FOTOS.hero);if(h)Array.prototype.forEach.call(document.querySelectorAll(".heroImg"),function(hi){hi.src=h;hi.hidden=false;hi.onerror=function(){hi.hidden=true}});
     var hr=new Date().getHours();$("ofFecha").textContent=new Date().toLocaleDateString("es-ES",{weekday:"long",day:"numeric",month:"long"});$("ofHola").textContent=(hr<14?"Buenos días":hr<21?"Buenas tardes":"Buenas noches")+", "+(p.nombre||"").split(" ")[0];
-    buildTabs();
+    buildTabs();pwPrimera();   // v67: primera entrada -> «Crea tu contraseña»
     return Promise.all([api.clientes(),api.articulos(),api.pedidos(),isOficina?api.perfiles():Promise.resolve([p]),isAdmin?api.comisiones():Promise.resolve([]),isOficina&&api.trucades?api.trucades().catch(function(){return []}):Promise.resolve([])]).then(function(r){
       CLI=r[0];ART=r[1];PED=r[2];PED_OK=true;PERF=sinPrueba(r[3]);COM=r[4];CALLS=r[5]||[];if(api.tarifa)Promise.all([api.tarifa(),api.tarifaCli?api.tarifaCli():[],api.stock?api.stock():[]]).then(function(rs){var t=rs[0];setStock(rs[2]);TAR={};(t||[]).forEach(function(x){var k=String(x.articulo_codigo).toUpperCase();(TAR[k]=TAR[k]||[]).push(x)});TCLI={};(rs[1]||[]).forEach(function(x){TCLI[String(x.cliente_codigo)+"|"+String(x.articulo_codigo).toUpperCase()]=+x.precio});if(order){repricing();drawLines();total()}}).catch(function(){});if(isOficina&&api.netelip)api.netelip().then(function(d){NL=d||[];if(typeof renderStats==="function"&&!$("trStats").hidden)renderStats()}).catch(function(){NL=[]});
       cliIdx=CLI.map(function(c){return norm(c.codigo+" "+c.nombre+" "+(c.nombre_com||"")+" "+(c.poblacion||"")+" "+(c.nif||""))});
@@ -2068,7 +2098,7 @@ function renderCRM(){
 // ---------------- ACCESSOS (Albert 02/12/2026: «totes les opcions, 1,2,3,4»): registre de cada accés, alertes, tancar sessió i bloquejar. Només DIRECCIÓ ----------------
 // L'app apunta: login, obertura (com a molt 1 cop cada 30 min per aparell) i login_fallit, via la funció «registre-acces» (la IP la posa el servidor).
 // La ciutat/país els omple el PC amb la base DB-IP (fora de línia). Tancar sessió: perfiles.sessio_revocada_at; l'app ho mira en obrir-se i cada 3 min.
-var AC=[],AC_PERF=[],AC_OK=false,AC_US={},AC_CONF={},AC_F={u:"",d:"7"},AC_V="v66";
+var AC=[],AC_PERF=[],AC_OK=false,AC_US={},AC_CONF={},AC_F={u:"",d:"7"},AC_V="v67";
 function acSb(){return api&&api.sb?api.sb:null}
 function acAparell(){try{var a=localStorage.getItem("crAparell");if(!a){a=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():(Date.now().toString(36)+Math.random().toString(36).slice(2));localStorage.setItem("crAparell",a)}return a}catch(e){return null}}
 function acInfo(){var u=navigator.userAgent||"";var mob=/Mobi|Android|iPhone|iPad/i.test(u);
@@ -2911,7 +2941,8 @@ function renderComisiones(){
 
 // ---------------- Hojas ----------------
 function sheet(build){var b=$("sheetBody");b.textContent="";build(b);$("sheet").hidden=false;document.body.style.overflow="hidden"}
-function closeSheet(){$("sheet").hidden=true;document.body.style.overflow=""}
+var SHEET_LOCK=false;   // v67: la fulla «Crea tu contraseña» de la primera entrada no es pot tancar
+function closeSheet(){if(SHEET_LOCK)return;$("sheet").hidden=true;document.body.style.overflow=""}
 $("sheet").addEventListener("click",function(e){if(e.target===this)closeSheet()});
 document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!$("sheet").hidden)closeSheet()});
 function detalle(p){

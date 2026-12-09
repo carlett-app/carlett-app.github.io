@@ -3,7 +3,7 @@
 (function(){
   var cfg=window.CARLETT_CONFIG||{};
   if(cfg.supabaseUrl&&location.search.indexOf("demo")<0)return;
-  var oficina=location.search.indexOf("demo=oficina")>=0;
+  var oficina=location.search.indexOf("demo=oficina")>=0,PW_FET=false;
   var ME=oficina?{id:"u0",nombre:"Albert Demo",rol:"oficina",admin:true,ver_kpis:location.search.indexOf("nodir")<0,agente_codigo:null,activo:true}
                 :{id:"u1",nombre:"Agente Demo",rol:"agente",agente_codigo:7,activo:true};
   var PERF=[{id:"u0",nombre:"Oficina Carlett",rol:"oficina"},{id:"u1",nombre:"Agente Demo",rol:"agente",agente_codigo:7},{id:"u2",nombre:"Agente Norte",rol:"agente",agente_codigo:9}];
@@ -53,10 +53,10 @@
   function visibles(){return (oficina?PED:PED.filter(function(p){return p.agente_id===ME.id})).slice().sort(function(a,b){return a.creado<b.creado?1:-1})}
   function notify(){watchers.forEach(function(f){f()})}
   window.CARLETT_DEMO={
-    session:function(){return P(logged?{user:{id:ME.id}}:null)},
+    session:function(){return P(logged?{user:{id:ME.id,user_metadata:{cambiar_password:location.search.indexOf("primera")>=0&&!PW_FET}}}:null)},   /* v67: ?demo&primera = primera entrada */
     login:function(){logged=true;return P({})},
     reset:function(){return P({})},
-    setPassword:function(){return P({})},
+    setPassword:function(){PW_FET=true;return P({})},
     onAuth:function(){},
     logout:function(){logged=false;return P()},
     perfil:function(){return P(ME)},
