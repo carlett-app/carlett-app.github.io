@@ -844,7 +844,10 @@ var NUM=new Intl.NumberFormat("es-ES",{maximumFractionDigits:2});
 function eur(n){return EUR.format(+n||0)}
 function norm(s){return String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"")}
 function fdate(iso){var d=new Date(iso);return d.toLocaleDateString("es-ES",{day:"2-digit",month:"short"})+" · "+d.toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"})}
-function initials(n){return String(n||"?").trim().split(/\s+/).slice(0,2).map(function(w){return w.charAt(0)}).join("").toUpperCase()}
+function initials(n){var w=String(n||"").replace(/\([^)]*\)/g," ").replace(/[^A-Za-z0-9À-ÿ\s]/g," ").trim().split(/\s+/).filter(Boolean);return (w.length?w.slice(0,2).map(function(x){return x.charAt(0)}).join(""):"?").toUpperCase()}
+// v68 (09/12): noms de FactuSOL en MAJÚSCULES («MANOLO ROMERO») -> «Manolo Romero» a la pantalla; els noms amb minúscules es deixen igual
+function nomBonic(n){var s=String(n||"").replace(/\s+/g," ").trim();if(!s||s!==s.toUpperCase()||!/[A-ZÀ-Ý]/.test(s))return s;return s.toLowerCase().replace(/(^|[\s(\-\x27])([a-zà-ÿ])/g,function(m,a,b){return a+b.toUpperCase()})}
+function primerNom(n){return nomBonic(n).replace(/\([^)]*\)/g," ").trim().split(" ")[0]||""}
 var ESTADO={pendiente:"Por validar",validado:"Validado",en_proceso:"En FactuSOL",albaran:"Albarán creado",rechazado:"Rechazado",error:"Revisar en oficina",cancelado:"Cancelado"};
 function badge(e){return el("span","badge b-"+e,ESTADO[e]||e)}
 var tt;function toast(m){var t=$("toast");t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(function(){t.hidden=true},3200)}
@@ -1001,9 +1004,9 @@ function start(){
     if(!p||!p.activo){showLogin("Tu usuario no está activado. Contacta con Carlett.");return}
     me=p;uid=p.id;isOficina=p.rol==="oficina";isAdmin=isOficina&&(p.admin===undefined?true:!!p.admin);isValidador=isOficina&&(p.puede_validar===undefined?true:!!p.puede_validar);isDir=isOficina&&!!p.ver_kpis;
     bootOk();$("vLogin").hidden=true;$("vApp").hidden=false;
-    $("whoName").textContent=p.nombre;$("whoIni").textContent=initials(p.nombre);
+    $("whoName").textContent=nomBonic(p.nombre);$("whoIni").textContent=initials(p.nombre);
     var h=pick(FOTOS.hero);if(h)Array.prototype.forEach.call(document.querySelectorAll(".heroImg"),function(hi){hi.src=h;hi.hidden=false;hi.onerror=function(){hi.hidden=true}});
-    var hr=new Date().getHours();$("ofFecha").textContent=new Date().toLocaleDateString("es-ES",{weekday:"long",day:"numeric",month:"long"});$("ofHola").textContent=(hr<14?"Buenos días":hr<21?"Buenas tardes":"Buenas noches")+", "+(p.nombre||"").split(" ")[0];
+    var hr=new Date().getHours();$("ofFecha").textContent=new Date().toLocaleDateString("es-ES",{weekday:"long",day:"numeric",month:"long"});$("ofHola").textContent=(hr<14?"Buenos días":hr<21?"Buenas tardes":"Buenas noches")+", "+primerNom(p.nombre);
     buildTabs();pwPrimera();   // v67: primera entrada -> «Crea tu contraseña»
     return Promise.all([api.clientes(),api.articulos(),api.pedidos(),isOficina?api.perfiles():Promise.resolve([p]),isAdmin?api.comisiones():Promise.resolve([]),isOficina&&api.trucades?api.trucades().catch(function(){return []}):Promise.resolve([])]).then(function(r){
       CLI=r[0];ART=r[1];PED=r[2];PED_OK=true;PERF=sinPrueba(r[3]);COM=r[4];CALLS=r[5]||[];if(api.tarifa)Promise.all([api.tarifa(),api.tarifaCli?api.tarifaCli():[],api.stock?api.stock():[]]).then(function(rs){var t=rs[0];setStock(rs[2]);TAR={};(t||[]).forEach(function(x){var k=String(x.articulo_codigo).toUpperCase();(TAR[k]=TAR[k]||[]).push(x)});TCLI={};(rs[1]||[]).forEach(function(x){TCLI[String(x.cliente_codigo)+"|"+String(x.articulo_codigo).toUpperCase()]=+x.precio});if(order){repricing();drawLines();total()}}).catch(function(){});if(isOficina&&api.netelip)api.netelip().then(function(d){NL=d||[];if(typeof renderStats==="function"&&!$("trStats").hidden)renderStats()}).catch(function(){NL=[]});
@@ -2098,7 +2101,7 @@ function renderCRM(){
 // ---------------- ACCESSOS (Albert 02/12/2026: «totes les opcions, 1,2,3,4»): registre de cada accés, alertes, tancar sessió i bloquejar. Només DIRECCIÓ ----------------
 // L'app apunta: login, obertura (com a molt 1 cop cada 30 min per aparell) i login_fallit, via la funció «registre-acces» (la IP la posa el servidor).
 // La ciutat/país els omple el PC amb la base DB-IP (fora de línia). Tancar sessió: perfiles.sessio_revocada_at; l'app ho mira en obrir-se i cada 3 min.
-var AC=[],AC_PERF=[],AC_OK=false,AC_US={},AC_CONF={},AC_F={u:"",d:"7"},AC_V="v67";
+var AC=[],AC_PERF=[],AC_OK=false,AC_US={},AC_CONF={},AC_F={u:"",d:"7"},AC_V="v68";
 function acSb(){return api&&api.sb?api.sb:null}
 function acAparell(){try{var a=localStorage.getItem("crAparell");if(!a){a=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():(Date.now().toString(36)+Math.random().toString(36).slice(2));localStorage.setItem("crAparell",a)}return a}catch(e){return null}}
 function acInfo(){var u=navigator.userAgent||"";var mob=/Mobi|Android|iPhone|iPad/i.test(u);
@@ -2809,7 +2812,7 @@ function mcRender(box,ofi,force){
   }).catch(function(e){console.warn("mcRender",e);box.textContent="";box.hidden=true;box.dataset.sig="";if(ofi)mcTabla(null)})
 }
 function renderInicio(){
-  if(!isOficina)mcRender($("miCom"),false);  var h=new Date().getHours();$("hola").textContent=(h<14?"Buenos días":h<21?"Buenas tardes":"Buenas noches")+", "+(me.nombre||"").split(" ")[0];
+  if(!isOficina)mcRender($("miCom"),false);  var h=new Date().getHours();$("hola").textContent=(h<14?"Buenos días":h<21?"Buenas tardes":"Buenas noches")+", "+primerNom(me.nombre);
   $("holaFecha").textContent=new Date().toLocaleDateString("es-ES",{weekday:"long",day:"numeric",month:"long"});
   $("holaSub").textContent=NUM.format(CLI.length)+" clientes asignados";
   var mes=PED.filter(function(p){return mesActual(p)&&p.estado!=="rechazado"&&p.estado!=="cancelado"});

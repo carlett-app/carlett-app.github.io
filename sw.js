@@ -1,8 +1,8 @@
-﻿// Service worker: guarda la "carcasa" de la app para abrirla rÃ¡pido y sin cobertura.
+// Service worker: guarda la "carcasa" de la app para abrirla rÃ¡pido y sin cobertura.
 // Los datos (clientes, pedidos) siempre se piden a Supabase; nunca se cachean aquÃ­.
 // v49: si el servidor de la web no responde en 4 s (p. ej. bloqueos de LaLiga a Cloudflare),
 // se abre la copia guardada en el mÃ³vil en lugar de quedarse la pantalla negra.
-const V = "carlett-pedidos-v67";
+const V = "carlett-pedidos-v68";
 const SHELL = ["./", "config.js", "fotos.js", "demo.js", "alta_cliente.js", "gastos.js", "manifest.webmanifest",
   "icon.svg", "icon-192.png", "icon-512.png", "vendor/supabase-2.45.4.js"];
 const ESPERA_MS = 4000;
