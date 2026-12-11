@@ -546,6 +546,7 @@ table.t .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap
 .cm-tile.go{cursor:pointer;transition:transform .12s,box-shadow .12s}.cm-tile.go:hover,.cm-tile.go:focus-visible{transform:translateY(-1px);box-shadow:0 0 0 2px var(--cc);outline:none}.cm-tile .go-l{font:700 11px var(--font);color:var(--cc);margin-top:6px}
 .cm-bloc{scroll-margin-top:84px}@keyframes cpFlash{0%{box-shadow:0 0 0 3px var(--cc)}100%{box-shadow:0 0 0 0 transparent}}.cp-flash{animation:cpFlash 1.6s ease-out}
 .cp-seg{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 8px}.cp-seg button{font:600 12px var(--font);padding:5px 11px;border-radius:999px;border:1px solid rgba(128,128,128,.35);background:transparent;color:var(--muted);cursor:pointer}.cp-seg button[aria-pressed="true"]{background:var(--cc,#2f6fdf);border-color:var(--cc,#2f6fdf);color:#fff}
+.cp-dalt{display:block;margin:10px 0 2px auto;font:700 12px var(--font);padding:6px 12px;border-radius:999px;border:1px solid var(--cc,#2f6fdf);background:transparent;color:var(--cc,#2f6fdf);cursor:pointer}
 .cp-up{position:fixed;right:16px;bottom:24px;z-index:60;font:700 13px var(--font);padding:10px 14px;border-radius:999px;border:0;background:#2f6fdf;color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.35);cursor:pointer}@media (max-width:767px){.cp-up{bottom:calc(140px + env(safe-area-inset-bottom));right:10px;width:44px;height:44px;padding:0;font-size:0;opacity:.92}.cp-up::before{content:"↑";font:800 22px/44px var(--font)}}
 .cp-dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px;flex:none}.cp-sub{font:500 11px/1.35 var(--font);color:var(--muted);margin-top:2px;white-space:normal}.cp-sub-i{font:500 11px var(--font);color:var(--muted)}
 .cp-bo{color:#1f8a4c}.cp-groc{color:#b26a00}.cp-dolent{color:#c23b3b}.cp-bar{display:inline-block;height:10px;border-radius:3px;vertical-align:middle;min-width:2px}
@@ -1977,7 +1978,9 @@ function cpChip(e){var k=e==="en producció"?"prod":e==="en ruta"?"ruta":"port";
 function cpDet(t,cos){var d=el("details","cp-det"),s=el("summary",null,t);d.appendChild(s);var f=false;d.addEventListener("toggle",function(){if(!d.open||f)return;f=true;[].concat(cos()||[]).forEach(function(n){if(n)d.appendChild(n)})});return d}
 /* v74 (Albert 11/12 06:19 «es pot clicar a dintre dels recuadres per veure el detall?» + «num de proveïdor de cada un»): targetes clicables, filtres i «Tornar a dalt» */
 function cpProv(c){if(!c)return null;var cf=cpA(c.comandes_factusol);return (c.proveidor!=null&&c.proveidor!==""?"Proveïdor FactuSOL "+c.proveidor:"")+(cf.length?(c.proveidor!=null&&c.proveidor!==""?" · ":"")+"comanda FS "+cf.join(", "):"")||null}
-function cpVes(id,fn){var x=$(id);if(!x)return;if(fn)fn(x);x.scrollIntoView({behavior:"smooth",block:"start"});x.classList.remove("cp-flash");void x.offsetWidth;x.classList.add("cp-flash");cpUp()}
+function cpVes(id,fn){var x=$(id);if(!x)return;if(fn)fn(x);x.scrollIntoView({behavior:"smooth",block:"start"});x.classList.remove("cp-flash");void x.offsetWidth;x.classList.add("cp-flash");cpDalt(x)}
+// v75: «Tornar a dalt» dins del bloc (al final), mai flotant: no tapa cap import
+function cpDalt(x){if(x.querySelector(":scope > .cp-dalt"))return;var b=el("button","cp-dalt","↑ Tornar a dalt");b.type="button";b.onclick=function(){window.scrollTo({top:0,behavior:"smooth"})};x.appendChild(b)}
 function cpUp(){var b=$("cpUp");if(!b){b=el("button","cp-up","↑ Tornar a dalt");b.setAttribute("aria-label","Tornar a dalt");b.id="cpUp";b.type="button";b.hidden=true;b.onclick=function(){window.scrollTo({top:0,behavior:"smooth"});b.hidden=true};document.body.appendChild(b);window.addEventListener("scroll",function(){if(Date.now()-(b._t||0)<1500)return;if(window.scrollY<150||(view!=="compres"&&view!=="kpis"))b.hidden=true},{passive:true})}b._t=Date.now();b.hidden=false}
 function cpGo(c,fn){c.classList.add("go");c.setAttribute("role","button");c.tabIndex=0;c.appendChild(el("div","go-l","Veure detall ›"));c.addEventListener("click",fn);c.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();fn()}})}
 function cpSeg(opts,val,on){var w=el("div","cp-seg");w._set=function(v){[].forEach.call(w.children,function(x,i){x.setAttribute("aria-pressed",String(opts[i][0]===v))})};opts.forEach(function(o){var b=el("button",null,o[1]);b.type="button";b.onclick=function(){w._set(o[0]);on(o[0])};w.appendChild(b)});w._set(val);return w}
@@ -2057,7 +2060,7 @@ function renderCompres(){var box=$("cpBox");if(!box)return;box.textContent="";
     b8.appendChild(cmTaula([["Concepte"],["Valor"],["Detall",null,"s"]],CF.map(function(c){return [el("b","cp-wrap",c.concepte||""),el("span","cp-wrap",c.valor==null?"":String(c.valor)),el("span","cp-wrap cp-sub-i",c.detall||"")]})))}
   // 11) avisos
   var ba=el("div","cm-bloc cm-av");ba.id="cpAv";ba.style.setProperty("--cc","#e39b12");var ha=el("h2");ha.appendChild(el("span",null,"Avisos"));ba.appendChild(ha);
-  if(av.length){var ul=el("ul");av.forEach(function(a){var t=typeof a==="string"?a:(a&&(a.text||a.titol))||JSON.stringify(a);ul.appendChild(el("li",/VENÇUT|REGLA FERMA/.test(t)?"no":null,t))});ba.appendChild(ul)}else ba.appendChild(el("p","cm-font","Cap avís."));box.appendChild(ba)}
+  if(av.length){var ul=el("ul");av.forEach(function(a){var t=typeof a==="string"?a:(a&&(a.text||a.titol))||JSON.stringify(a);ul.appendChild(el("li",/VENÇUT|REGLA FERMA/.test(t)?"no":null,t))});ba.appendChild(ul)}else ba.appendChild(el("p","cm-font","Cap avís."));box.appendChild(ba);[].forEach.call(box.querySelectorAll(".cm-bloc"),cpDalt)}
 function renderCMI(){
   var box=$("cmBox");box.textContent="";$("kpSub").textContent="Quadre de comandament · només direcció";
   if(CM===null){box.appendChild(el("p","cm-msg","Carregant el quadre de comandament…"));
@@ -2118,7 +2121,7 @@ function renderCMI(){
       if(mob&&F.length>2)b.appendChild(el("div","cm-font","Al mòbil es veuen els 2 últims mesos; la resta, a l'ordinador."));hd.appendChild(b);return}
     b.appendChild(cmTaula([["Mes"],["Estoc","r"],["Contenidors","r"],["Clients","r"],["Bancs","r"],["A","r"],["Llarg","r"],["Curt","r"],["Proveïdors","r"],["Hisenda/SS","r"],["B","r"],["KPI","r"],["Objectiu","r"]],
     F.slice().reverse().map(function(x){return [cmEtq(x),cmEur(cmG(x,"A.estoc.total")),cmEur(cmG(x,"A.contenidors.total")),cmEur(cmG(x,"A.clients.total")),cmEur(cmG(x,"A.bancs.total")),el("b",null,cmEur(x.A.total)),cmEur(cmG(x,"B.llarg.total")),cmEur(cmG(x,"B.curt.total")),cmEur(cmG(x,"B.proveidors.total")),cmEur(cmG(x,"B.administracions.total")),el("b",null,cmEur(x.B.total)),el("b",null,cmEur(x.kpi)),x.objectiu==null?"–":cmEur(x.objectiu)]})));hd.appendChild(b)});
-  ev.appendChild(hd);box.appendChild(ev);
+  ev.appendChild(hd);box.appendChild(ev);["cmA","cmB","cmEv"].forEach(function(i){var x=$(i);if(x)cpDalt(x)});   // v75
   var av=el("div","cm-bloc cm-av");av.id="cmAv";av.style.setProperty("--cc","#e39b12");var ha=el("h2");ha.appendChild(el("span",null,"Què falta, alertes i avisos"));av.appendChild(ha);var ul=el("ul");
   (f.falten||[]).forEach(function(x){var li=el("li","no");li.appendChild(el("b",null,"FALTA: "));li.appendChild(document.createTextNode(x));ul.appendChild(li)});
   (f.vermells||[]).forEach(function(x){ul.appendChild(el("li","no",null)).appendChild(el("b",null,"⚠ "+x))});
@@ -2266,7 +2269,7 @@ function renderCRM(){
 // ---------------- ACCESSOS (Albert 02/12/2026: «totes les opcions, 1,2,3,4»): registre de cada accés, alertes, tancar sessió i bloquejar. Només DIRECCIÓ ----------------
 // L'app apunta: login, obertura (com a molt 1 cop cada 30 min per aparell) i login_fallit, via la funció «registre-acces» (la IP la posa el servidor).
 // La ciutat/país els omple el PC amb la base DB-IP (fora de línia). Tancar sessió: perfiles.sessio_revocada_at; l'app ho mira en obrir-se i cada 3 min.
-var AC=[],AC_PERF=[],AC_OK=false,AC_US={},AC_CONF={},AC_F={u:"",d:"7"},AC_V="v74";
+var AC=[],AC_PERF=[],AC_OK=false,AC_US={},AC_CONF={},AC_F={u:"",d:"7"},AC_V="v75";
 function acSb(){return api&&api.sb?api.sb:null}
 function acAparell(){try{var a=localStorage.getItem("crAparell");if(!a){a=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():(Date.now().toString(36)+Math.random().toString(36).slice(2));localStorage.setItem("crAparell",a)}return a}catch(e){return null}}
 function acInfo(){var u=navigator.userAgent||"";var mob=/Mobi|Android|iPhone|iPad/i.test(u);
