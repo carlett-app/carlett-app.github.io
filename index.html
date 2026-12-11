@@ -543,6 +543,10 @@ table.t .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap
 .cm-d.cm-ns>summary .n,.cm-d.cm-ns>summary .cm-vv b{color:var(--muted);font-style:italic}.cm-ns-t{display:inline-block;margin-left:6px;padding:0 6px;border-radius:6px;background:var(--surface-2);font:700 11px/18px var(--font);font-style:normal;color:var(--muted);white-space:nowrap}
 .cm-t td.cm-m1,.cm-t th.cm-m1{white-space:normal;max-width:none;overflow-wrap:anywhere;width:100%}.cm-t td.r,.cm-t th.r{white-space:nowrap}
 .cm-sub{font:500 11px/1.35 var(--font);color:var(--muted);margin-top:2px}
+.cm-tile.go{cursor:pointer;transition:transform .12s,box-shadow .12s}.cm-tile.go:hover,.cm-tile.go:focus-visible{transform:translateY(-1px);box-shadow:0 0 0 2px var(--cc);outline:none}.cm-tile .go-l{font:700 11px var(--font);color:var(--cc);margin-top:6px}
+.cm-bloc{scroll-margin-top:84px}@keyframes cpFlash{0%{box-shadow:0 0 0 3px var(--cc)}100%{box-shadow:0 0 0 0 transparent}}.cp-flash{animation:cpFlash 1.6s ease-out}
+.cp-seg{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 8px}.cp-seg button{font:600 12px var(--font);padding:5px 11px;border-radius:999px;border:1px solid rgba(128,128,128,.35);background:transparent;color:var(--muted);cursor:pointer}.cp-seg button[aria-pressed="true"]{background:var(--cc,#2f6fdf);border-color:var(--cc,#2f6fdf);color:#fff}
+.cp-up{position:fixed;right:16px;bottom:24px;z-index:60;font:700 13px var(--font);padding:10px 14px;border-radius:999px;border:0;background:#2f6fdf;color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.35);cursor:pointer}@media (max-width:767px){.cp-up{bottom:calc(140px + env(safe-area-inset-bottom));right:10px;width:44px;height:44px;padding:0;font-size:0;opacity:.92}.cp-up::before{content:"↑";font:800 22px/44px var(--font)}}
 .cp-dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px;flex:none}.cp-sub{font:500 11px/1.35 var(--font);color:var(--muted);margin-top:2px;white-space:normal}.cp-sub-i{font:500 11px var(--font);color:var(--muted)}
 .cp-bo{color:#1f8a4c}.cp-groc{color:#b26a00}.cp-dolent{color:#c23b3b}.cp-bar{display:inline-block;height:10px;border-radius:3px;vertical-align:middle;min-width:2px}
 .cp-chip{display:inline-block;padding:1px 8px;border-radius:999px;font:700 11px/18px var(--font);white-space:nowrap}.cp-prod{background:var(--surface-2);color:var(--muted)}.cp-ruta{background:rgba(227,155,18,.18);color:#b26a00}.cp-port{background:rgba(39,163,91,.16);color:#1f8a4c}
@@ -1090,7 +1094,7 @@ function buildTabs(){
   window.addEventListener("hashchange",function(){go(location.hash.slice(1),true)});
   go(location.hash.slice(1)||(isOficina?"validar":"inicio"),true);
 }
-function go(v){var dpo=document.querySelector(".dir-pop");if(dpo&&dpo._tanca)dpo._tanca();
+function go(v){var dpo=document.querySelector(".dir-pop");if(dpo&&dpo._tanca)dpo._tanca();var cpu=$("cpUp");if(cpu)cpu.hidden=true;
   if(v==="crm"&&!(isDir&&CR_OK))v="trucades";   // v61: CRM › Correus només direcció; la resta, CRM › Trucades
   var ok=tabsOf().some(function(t){return t[0]===v})||(v==="trucades"&&isOficina);if(!ok)v=isOficina?"validar":"inicio";
   view=v;if(v==="trucades"||v==="crm"){CRM_SUB=v;crmSubBar()}
@@ -1971,6 +1975,12 @@ function cpBar(v,mx,c,amp){var b=el("span","cp-bar");b.style.width=Math.max(2,Ma
 function cpPct(p){if(p==null||p==="")return "–";return el("span",+p>=100?"cp-bo":+p>0?"cp-groc":"cp-dolent",cpN(p)+" %")}
 function cpChip(e){var k=e==="en producció"?"prod":e==="en ruta"?"ruta":"port";return el("span","cp-chip cp-"+k,e||"–")}
 function cpDet(t,cos){var d=el("details","cp-det"),s=el("summary",null,t);d.appendChild(s);var f=false;d.addEventListener("toggle",function(){if(!d.open||f)return;f=true;[].concat(cos()||[]).forEach(function(n){if(n)d.appendChild(n)})});return d}
+/* v74 (Albert 11/12 06:19 «es pot clicar a dintre dels recuadres per veure el detall?» + «num de proveïdor de cada un»): targetes clicables, filtres i «Tornar a dalt» */
+function cpProv(c){if(!c)return null;var cf=cpA(c.comandes_factusol);return (c.proveidor!=null&&c.proveidor!==""?"Proveïdor FactuSOL "+c.proveidor:"")+(cf.length?(c.proveidor!=null&&c.proveidor!==""?" · ":"")+"comanda FS "+cf.join(", "):"")||null}
+function cpVes(id,fn){var x=$(id);if(!x)return;if(fn)fn(x);x.scrollIntoView({behavior:"smooth",block:"start"});x.classList.remove("cp-flash");void x.offsetWidth;x.classList.add("cp-flash");cpUp()}
+function cpUp(){var b=$("cpUp");if(!b){b=el("button","cp-up","↑ Tornar a dalt");b.setAttribute("aria-label","Tornar a dalt");b.id="cpUp";b.type="button";b.hidden=true;b.onclick=function(){window.scrollTo({top:0,behavior:"smooth"});b.hidden=true};document.body.appendChild(b);window.addEventListener("scroll",function(){if(Date.now()-(b._t||0)<1500)return;if(window.scrollY<150||(view!=="compres"&&view!=="kpis"))b.hidden=true},{passive:true})}b._t=Date.now();b.hidden=false}
+function cpGo(c,fn){c.classList.add("go");c.setAttribute("role","button");c.tabIndex=0;c.appendChild(el("div","go-l","Veure detall ›"));c.addEventListener("click",fn);c.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();fn()}})}
+function cpSeg(opts,val,on){var w=el("div","cp-seg");w._set=function(v){[].forEach.call(w.children,function(x,i){x.setAttribute("aria-pressed",String(opts[i][0]===v))})};opts.forEach(function(o){var b=el("button",null,o[1]);b.type="button";b.onclick=function(){w._set(o[0]);on(o[0])};w.appendChild(b)});w._set(val);return w}
 function cpBloc(t,nota,cc){var b=el("div","cm-bloc");b.style.setProperty("--cc",cc||"#2f6fdf");var h=el("h2");h.appendChild(el("span",null,t));b.appendChild(h);if(nota)b.appendChild(el("div","cm-font",nota));return b}
 function cpSetmanes(P){var set={},ord=[];P.forEach(function(p){var k=+p.dies<0?"Vençut":String(p.setmana||"").replace(/^\d{4}-/,"");if(!set[k]){set[k]={e:0,s:p.semafor,o:+p.dies<0?-999:+p.dies};ord.push(k)}set[k].e+=+p.import_eur||0;if(p.semafor==="vermell")set[k].s="vermell";else if(p.semafor==="groc"&&set[k].s!=="vermell")set[k].s="groc"});
   return ord.sort(function(a,b){return set[a].o-set[b].o}).slice(0,14).map(function(k){return {k:k,e:set[k].e,s:set[k].s}})}
@@ -1989,32 +1999,41 @@ function renderCompres(){var box=$("cpBox");if(!box)return;box.textContent="";
   var av=cpA(J.avisos);if(av.length){var ab=el("button","cm-alr","⚠ "+av.length+(av.length===1?" avís":" avisos")+" · veure'ls");ab.type="button";ab.onclick=function(){var x=$("cpAv");if(x)x.scrollIntoView({behavior:"smooth",block:"start"})};box.appendChild(ab)}
   // 1) targetes
   var T=J.targetes||{},tl=el("div","cm-tiles");box.appendChild(tl);
-  var tile=function(l,v,cc,s){var c=el("div","cm-tile");c.style.setProperty("--cc",cc);c.appendChild(el("div","l",l));c.appendChild(el("div","v",v));c.appendChild(el("div","s",s||""));tl.appendChild(c)};
-  tile("Compres en curs",cpE(T.compres_en_curs_eur),"#2f6fdf",cpU(T.compres_en_curs_usd)+(T.comandes_en_curs!=null?" · "+cpN(T.comandes_en_curs)+" contenidors":""));
-  tile("Pagaments propers 30 dies",cpE(T.pagaments_30_dies_eur),+T.pagaments_vencuts?"#d93a3a":"#2f6fdf",cpU(T.pagaments_30_dies_usd)+(+T.pagaments_vencuts?" · "+cpN(T.pagaments_vencuts)+" vençuts":""));
-  tile("Contenidors en ruta",cpN(T.contenidors_en_ruta),"#2f6fdf",T.contenidors_en_produccio!=null?cpN(T.contenidors_en_produccio)+" en producció":"");
-  tile("Referències en risc",cpN(T.referencies_en_risc),+T.referencies_en_risc?"#d93a3a":"#27a35b",T.referencies_vigilar!=null?cpN(T.referencies_vigilar)+" a vigilar":"");
+  var tile=function(l,v,cc,s,go){var c=el("div","cm-tile");c.style.setProperty("--cc",cc);c.appendChild(el("div","l",l));c.appendChild(el("div","v",v));c.appendChild(el("div","s",s||""));if(go)cpGo(c,go);tl.appendChild(c)};
+  var vesCont=function(fl){cpVes("cpCont",function(){if(cpContF)cpContF(fl)})},vesPag=function(){cpVes("cpPag",function(){if(cpPagF)cpPagF("30");var d=$("cpPagDet");if(d)d.open=true})},vesCob=function(){cpVes("cpCob",function(){if(cpCobF)cpCobF("vermell")})};
+  var cpContF=null,cpPagF=null,cpCobF=null,cpPagIni="tots",hiC=cpA(J.comandes_en_curs).length>0,hiP=cpA(J.calendari_pagaments).some(function(p){return +p.dies<=120}),hiCB=cpA(J.cobertura_estoc).some(function(c){return c.semafor!=="gris"});
+  tile("Compres en curs",cpE(T.compres_en_curs_eur),"#2f6fdf",cpU(T.compres_en_curs_usd)+(T.comandes_en_curs!=null?" · "+cpN(T.comandes_en_curs)+" contenidors":""),hiC?function(){vesCont("tots")}:null);
+  tile("Pagaments propers 30 dies",cpE(T.pagaments_30_dies_eur),+T.pagaments_vencuts?"#d93a3a":"#2f6fdf",cpU(T.pagaments_30_dies_usd)+(+T.pagaments_vencuts?" · "+cpN(T.pagaments_vencuts)+" vençuts":""),hiP?function(){cpPagIni="30";vesPag()}:null);
+  tile("Contenidors en ruta",cpN(T.contenidors_en_ruta),"#2f6fdf",T.contenidors_en_produccio!=null?cpN(T.contenidors_en_produccio)+" en producció":"",hiC?function(){vesCont("ruta")}:null);
+  tile("Referències en risc",cpN(T.referencies_en_risc),+T.referencies_en_risc?"#d93a3a":"#27a35b",T.referencies_vigilar!=null?cpN(T.referencies_vigilar)+" a vigilar":"",hiCB?vesCob:null);
   // 2) comandes en curs
-  var C=cpA(J.comandes_en_curs);if(C.length){var b1=cpBloc("Contenidors en curs ("+C.length+")","Dates ETD/ETA estimades · mana el correu de la Linda/Terri, després l'Excel d'arribades, després FactuSOL","#2f6fdf");box.appendChild(b1);
-    b1.appendChild(cmTaula([["Comanda"],["Productes",null,"s"],["Unitats","r","s"],["Import","r","s"],["ETD",null,"s"],["ETA",null,"s"],["Estat",null,"s"],["Pagat","r","s"],["Pendent","r"]],C.map(function(c){
+  var C=cpA(J.comandes_en_curs);if(C.length){var b1=cpBloc("Contenidors en curs ("+C.length+")","Dates ETD/ETA estimades · mana el correu de la Linda/Terri, després l'Excel d'arribades, després FactuSOL","#2f6fdf");b1.id="cpCont";box.appendChild(b1);
+    var ruta=function(c){return c.estat!=="en producció"},nR=C.filter(ruta).length,cH=el("div");
+    var cSeg=cpSeg([["tots","Tots ("+C.length+")"],["ruta","En ruta ("+nR+")"],["prod","En producció ("+(C.length-nR)+")"]],"tots",function(v){cpContF(v)});b1.appendChild(cSeg);b1.appendChild(cH);
+    cpContF=function(fl){cSeg._set(fl);cH.textContent="";cH.appendChild(cmTaula([["Comanda"],["Productes",null,"s"],["Unitats","r","s"],["Import","r","s"],["ETD",null,"s"],["ETA",null,"s"],["Estat",null,"s"],["Pagat","r","s"],["Pendent","r"]],C.filter(function(c){return fl==="ruta"?ruta(c):fl==="prod"?!ruta(c):true}).map(function(c){
       var pr=cpA(c.productes),alt=cpA(c.altres_dates);
       var prD=pr.length?cpDet(pr.length+" ref.",function(){return el("div","cp-wrap",pr.map(function(p){return (p.producte||p.codi||"")+" ("+cpN(p.unitats)+")"}).join(", "))}):"–";
       var eta=cpPila(cpAmb(cpD(c.eta),c.dates_no_coincideixen?el("span","cp-dolent"," ⚠"):null),["estimada"+(c.font_dates?" · "+c.font_dates:"")],null);
       if(alt.length)eta.appendChild(cpDet("altres dates",function(){return el("div","cp-wrap cp-sub",alt.map(function(a){return (a.font||"")+": ETD "+cpD(a.etd)+" · ETA "+cpD(a.eta)}).join(" | "))}));
-      var cm=cpPila(el("b",null,c.po||"–"),[(c.container?"#"+c.container:"")+(c.container&&c.fabrica?" · ":"")+(c.fabrica||"")]);if(c.a_factusol===false)cm.appendChild(el("div","cp-sub cp-dolent","no és a FactuSOL"));
+      var cm=cpPila(el("b",null,c.po||"–"),[(c.container?"#"+c.container:"")+(c.container&&c.fabrica?" · ":"")+(c.fabrica||""),cpProv(c)]);if(c.a_factusol===false)cm.appendChild(el("div","cp-sub cp-dolent","no és a FactuSOL"));
       return [cm,prD,cpN(c.unitats),cpPila(cpU(c.import_usd),cpE(c.import_eur)),
-        cpPila(cpD(c.etd),"estimada"),eta,cpPila(cpChip(c.estat),c.regla_pagament==="30d"?"100 % a 30 d ETD":c.regla_pagament?"30 % + 70 %":null),cpPct(c.pct_pagat),cpPila(cpU(c.pendent_usd),cpE(c.pendent_eur))]})))}
+        cpPila(cpD(c.etd),"estimada"),eta,cpPila(cpChip(c.estat),c.regla_pagament==="30d"?"100 % a 30 d ETD":c.regla_pagament?"30 % + 70 %":null),cpPct(c.pct_pagat),cpPila(cpU(c.pendent_usd),cpE(c.pendent_eur))]})))};cpContF("tots")}
   // 3) calendari de pagaments (semàfor)
-  var P=cpA(J.calendari_pagaments).filter(function(p){return p&&+p.dies<=120});if(P.length){var rg=J.regles||{},b2=cpBloc("Calendari de pagaments","Semàfor: vermell = vençut o menys de 10 dies"+(rg.regla_ferma?" · REGLA FERMA: "+rg.regla_ferma:""),"#d93a3a");box.appendChild(b2);
+  var P=cpA(J.calendari_pagaments).filter(function(p){return p&&+p.dies<=120});if(P.length){var rg=J.regles||{},b2=cpBloc("Calendari de pagaments","Semàfor: vermell = vençut o menys de 10 dies"+(rg.regla_ferma?" · REGLA FERMA: "+rg.regla_ferma:""),"#d93a3a");b2.id="cpPag";box.appendChild(b2);
     b2.appendChild(cpGrafPag(cpSetmanes(P)));
-    b2.appendChild(cpDet("Detall dels pagaments ("+P.length+")",function(){return cmTaula([["Data"],["Comanda",null,"s"],["Concepte",null,"s"],["USD","r","s"],["EUR","r"],["Límit port",null,"s"],["Estat",null,"s"]],P.map(function(p){
-      return [cpAmb(cpDot(CP_SEM[p.semafor]),cpD(p.data),p.vencut?el("b","cp-dolent"," vençut"):null),p.po||"",p.concepte||"",cpN(p.import_usd),cpE(p.import_eur),cpD(p.data_limit_port),p.estat||""]}))}))}
+    var PO={};C.forEach(function(c){if(!c.po)return;PO[c.po]=c;String(c.po).split(/\s*\+\s*/).forEach(function(k){if(k&&!PO[k])PO[k]=c})});var provPo=function(po){var s={},ks=PO[po]?[po]:String(po||"").split(/\s*\+\s*/);ks.forEach(function(k){var c=PO[k];if(c&&c.proveidor!=null&&c.proveidor!=="")s[c.proveidor]=1});var k=Object.keys(s);return k.length?"Proveïdor FactuSOL "+k.join(", "):null};
+    var n30=P.filter(function(p){return +p.dies<=30}).length;
+    var pd=cpDet("Detall dels pagaments ("+P.length+")",function(){var pH=el("div"),pS=cpSeg([["30","Propers 30 dies i vençuts ("+n30+")"],["tots","Tots, fins a 120 dies ("+P.length+")"]],cpPagIni,function(v){cpPagF(v)});
+      cpPagF=function(v){pS._set(v);pH.textContent="";pH.appendChild(cmTaula([["Data"],["Comanda",null,"s"],["Concepte",null,"s"],["USD","r","s"],["EUR","r"],["Límit port",null,"s"],["Estat",null,"s"]],P.filter(function(p){return v!=="30"||+p.dies<=30}).map(function(p){
+      return [cpAmb(cpDot(CP_SEM[p.semafor]),cpD(p.data),p.vencut?el("b","cp-dolent"," vençut"):null),cpPila(p.po||"",provPo(p.po)),p.concepte||"",cpN(p.import_usd),cpE(p.import_eur),cpD(p.data_limit_port),p.estat||""]})))};cpPagF(cpPagIni);return [pS,pH]});pd.id="cpPagDet";b2.appendChild(pd)}
   var cols=el("div","cm-cols");box.appendChild(cols);
   // 4) cobertura d'estoc
-  var CB=cpA(J.cobertura_estoc).filter(function(c){return c&&c.semafor!=="gris"});if(CB.length){var b3=cpBloc("Cobertura d'estoc","Dies d'estoc Vivace vs arribada del proper contenidor (data d'arribada estimada)","#e39b12");cols.appendChild(b3);
-    b3.appendChild(cmTaula([["Producte"],["Estoc","r","s"],["Venda/mes","r","s"],["Dies","r"],["Arriba (estimada)",null,"s"]],CB.map(function(c){
+  var CB=cpA(J.cobertura_estoc).filter(function(c){return c&&c.semafor!=="gris"});if(CB.length){var b3=cpBloc("Cobertura d'estoc","Dies d'estoc Vivace vs arribada del proper contenidor (data d'arribada estimada)","#e39b12");b3.id="cpCob";cols.appendChild(b3);
+    var nV=CB.filter(function(c){return c.semafor==="vermell"}).length,nG=CB.filter(function(c){return c.semafor==="groc"}).length,kH=el("div");
+    var kS=cpSeg([["tots","Tots ("+CB.length+")"],["vermell","En risc ("+nV+")"],["groc","A vigilar ("+nG+")"]],"tots",function(v){cpCobF(v)});b3.appendChild(kS);b3.appendChild(kH);
+    cpCobF=function(fl){kS._set(fl);kH.textContent="";kH.appendChild(cmTaula([["Producte"],["Estoc","r","s"],["Venda/mes","r","s"],["Dies","r"],["Arriba (estimada)",null,"s"]],CB.filter(function(c){return fl==="tots"||c.semafor===fl}).map(function(c){
       return [cpAmb(cpDot(CP_SEM[c.semafor]),c.producte||c.codi||""),cpN(c.estoc_u),cpN(c.venda_mes_u),c.dies_estoc==null?"–":cpN(c.dies_estoc),
-        c.arribada_magatzem?cpAmb(cpD(c.arribada_magatzem)+" ",el("span","cp-sub-i",(c.proper_contenidor||"")+(c.unitats_arriben!=null?" +"+cpN(c.unitats_arriben):""))):el("span","cp-dolent","res en curs")]})))}
+        c.arribada_magatzem?cpAmb(cpD(c.arribada_magatzem)+" ",el("span","cp-sub-i",(c.proper_contenidor||"")+(c.unitats_arriben!=null?" +"+cpN(c.unitats_arriben):""))):el("span","cp-dolent","res en curs")]})))};cpCobF("tots")}
   // 5) ABC per color + 6) ABC per referència
   var AC=cpA(J.abc_color).filter(function(a){return a&&+a.vendes_eur>0}),AR=cpA(J.abc_referencia);if(AC.length||AR.length){var b4=cpBloc("ABC per color","Vendes 12 mesos","#27a35b");cols.appendChild(b4);
     var ma=Math.max.apply(null,[1].concat(AC.map(function(a){return +a.vendes_eur||0}))),cls=function(k){return el("b",k==="A"?"cp-bo":k==="B"?"cp-groc":"cp-dolent",k||"")};
@@ -2056,15 +2075,16 @@ function renderCMI(){
   st.appendChild(el("b",f.estat==="complet"?"bo":"no",String(f.estat||"").toUpperCase()));box.appendChild(st);
   var al=(f.falten||[]).length+(f.vermells||[]).length;if(al){var aw=el("button","cm-alr","⚠ "+al+(al===1?" alerta":" alertes")+" · veure-les");aw.type="button";aw.onclick=function(){var x=$("cmAv");if(x)x.scrollIntoView({behavior:"smooth",block:"start"})};box.appendChild(aw)}
   var tl=el("div","cm-tiles");
-  var tile=function(l,v,cc,sub){var c=el("div","cm-tile");c.style.setProperty("--cc",cc);c.appendChild(el("div","l",l));c.appendChild(el("div","v",v));var s=el("div","s");[].concat(sub||[]).forEach(function(n){if(n)s.appendChild(typeof n==="string"?document.createTextNode(n):n)});c.appendChild(s);tl.appendChild(c)};
-  tile("A · el que tenim",cmEur(f.A.total),"#27a35b",a?cmVar(f.A.total,a.A.total,true):null);
-  tile("B · el que devem",cmEur(f.B.total),"#d93a3a",a?cmVar(f.B.total,a.B.total,false):null);
-  var kv=a?cmVar(f.kpi,a.kpi,true):null;tile("KPI = A − B",cmEur(f.kpi),f.kpi>=0?"#2f6fdf":"#d93a3a",kv?[kv," vs "+cmEtq(a)]:null);
+  var tile=function(l,v,cc,sub,go){var c=el("div","cm-tile");c.style.setProperty("--cc",cc);c.appendChild(el("div","l",l));c.appendChild(el("div","v",v));var s=el("div","s");[].concat(sub||[]).forEach(function(n){if(n)s.appendChild(typeof n==="string"?document.createTextNode(n):n)});c.appendChild(s);if(go)cpGo(c,go);tl.appendChild(c)};
+  var vesEv=function(){cpVes("cmEv",function(x){var d=x.querySelector("details.cm-d");if(d)d.open=true})};   // v74
+  tile("A · el que tenim",cmEur(f.A.total),"#27a35b",a?cmVar(f.A.total,a.A.total,true):null,function(){cpVes("cmA")});
+  tile("B · el que devem",cmEur(f.B.total),"#d93a3a",a?cmVar(f.B.total,a.B.total,false):null,function(){cpVes("cmB")});
+  var kv=a?cmVar(f.kpi,a.kpi,true):null;tile("KPI = A − B",cmEur(f.kpi),f.kpi>=0?"#2f6fdf":"#d93a3a",kv?[kv," vs "+cmEtq(a)]:null,vesEv);
   var ok=f.objectiu==null?null:f.kpi>=f.objectiu;
-  tile("Objectiu del mes (+5 %)",f.objectiu==null?"–":cmEur(f.objectiu),ok==null?"#8a94a6":ok?"#27a35b":"#e39b12",f.objectiu==null?"Primer mes: l'objectiu surt a partir del mes vinent":el("span","cm-var "+(ok?"bo":"no"),ok?"✔ assolit":"✘ falten "+cmEur(f.objectiu-f.kpi)));
+  tile("Objectiu del mes (+5 %)",f.objectiu==null?"–":cmEur(f.objectiu),ok==null?"#8a94a6":ok?"#27a35b":"#e39b12",f.objectiu==null?"Primer mes: l'objectiu surt a partir del mes vinent":el("span","cm-var "+(ok?"bo":"no"),ok?"✔ assolit":"✘ falten "+cmEur(f.objectiu-f.kpi)),vesEv);
   box.appendChild(tl);
   var cols=el("div","cm-cols");box.appendChild(cols);
-  var E=f.A.estoc,C=f.A.contenidors,Cl=f.A.clients,Bn=f.A.bancs,bA=cmBloc("A · Actiu disponible",f.A.total,"#27a35b");cols.appendChild(bA);
+  var E=f.A.estoc,C=f.A.contenidors,Cl=f.A.clients,Bn=f.A.bancs,bA=cmBloc("A · Actiu disponible",f.A.total,"#27a35b");bA.id="cmA";cols.appendChild(bA);
   if(E)bA.appendChild(cmLinia("Estoc magatzem",E.total,cmG(a,"A.estoc.total"),true,function(){return cmEstocExtra(E,a).concat((E.categories||[]).map(function(c){
     return cmLinia(c.nom+" ("+cmNum(c.uds)+" uds)",c.valor,cmTroba(a,"A.estoc.categories",c.nom,"valor"),true,function(){return cmTaula([["Ref.",null,"s"],["Article"],["Uds","r"],["Cost","r","s"],["Valor","r"]],(c.detall||[]).map(function(d){return [d.ref,d.nom,cmNum(d.uds),cmNum(d.cost),cmEur(d.valor)]}))})}))},E.font));
   if(C)bA.appendChild(cmLinia("Pagaments fets a contenidors en curs",C.total,cmG(a,"A.contenidors.total"),true,function(){return [el("div","cm-font",cmUsd(C.total_usd)+" pagats · "+cmUsd(C.pendent_usd)+" pendents"+(C.canvi?" · canvi BCE "+cmNum(C.canvi)+" $/€":"")),
@@ -2074,7 +2094,7 @@ function renderCMI(){
   var C21=Cl&&Cl.channel21_suspensio;if(C21&&C21.total!=null)bA.appendChild(cmNoSuma(cmLinia("Channel 21 – suspensió de pagaments",C21.total,cmG(a,"A.clients.channel21_suspensio.total"),true,function(){return [C21.criteri?el("div","cm-font",C21.criteri):null,
     el("div","cm-font",(C21.factures!=null?cmNum(C21.factures)+" factures · ":"")+"sense IVA "+cmEur(C21.sense_iva)+" · amb IVA "+cmEur(C21.amb_iva))]},null)));
   if(Bn)bA.appendChild(cmLinia("Saldo positiu als bancs",Bn.total,cmG(a,"A.bancs.total"),true,function(){return cmTaula([["Compte"],["Saldo","r"],["Nota",null,"s"]],(Bn.comptes||[]).map(function(d){return [d.compte,el("span",+d.saldo<0?"no":null,cmEur(d.saldo)),d.nota]}))},(Bn.font||"")+" · només sumen els saldos positius"));
-  var L=f.B.llarg,Cu=f.B.curt,P=f.B.proveidors,Ad=f.B.administracions,bB=cmBloc("B · Deute",f.B.total,"#d93a3a");cols.appendChild(bB);
+  var L=f.B.llarg,Cu=f.B.curt,P=f.B.proveidors,Ad=f.B.administracions,bB=cmBloc("B · Deute",f.B.total,"#d93a3a");bB.id="cmB";cols.appendChild(bB);
   var capsD=[["Entitat"],["Producte",null,"s"],["Demanat","r","s"],["Pendent","r"],["Quota/mes","r","s"],["Interès",null,"s"],["Venciment",null,"s"]],filaD=function(d){return [d.entitat,d.producte,cmEur(d.demanat),cmEur(d.pendent),cmEur(d.quota),d.tipus,d.venciment]};
   var critCanvi=a&&cmCrit(f)!==cmCrit(a),notaC=critCanvi?"Criteri canviat respecte de "+cmEtq(a)+" (abans les pòlisses i les quotes dels pròxims 12 mesos anaven a curt): no es compara amb aquell mes.":null;
   if(L){var RL=cmDeute(L);bB.appendChild(cmLinia(cmDeuteNom("Deute a llarg",RL),L.total,critCanvi?null:cmG(a,"B.llarg.total"),false,function(){return cmDeuteCos(L,RL,capsD,filaD,notaC)},L.font))}
@@ -2088,7 +2108,7 @@ function renderCMI(){
     if(Q.leasings!=null)fq.push(["Leasings",cmEur(Q.leasings)]);
     fq.push([el("b",null,"Total"+(Q.contractes!=null?" ("+cmNum(Q.contractes)+" contractes)":"")),el("b",null,cmEur(Q.total))]);
     return [Q.nota?el("div","cm-font",Q.nota):null,cmTaula([["Concepte"],["Quota/mes","r"]],fq)]},null)));
-  var ev=el("div","cm-bloc cm-ev");ev.style.setProperty("--cc","#2f6fdf");var he=el("h2");he.appendChild(el("span",null,"Evolució mensual"));ev.appendChild(he);ev.appendChild(cmGraf(F));
+  var ev=el("div","cm-bloc cm-ev");ev.id="cmEv";ev.style.setProperty("--cc","#2f6fdf");var he=el("h2");he.appendChild(el("span",null,"Evolució mensual"));ev.appendChild(he);ev.appendChild(cmGraf(F));
   var hd=el("details","cm-d");var hs=el("summary");hs.appendChild(el("span","n","Taula de tots els mesos"));hd.appendChild(hs);var fetH=false;
   hd.addEventListener("toggle",function(){if(!hd.open||fetH)return;fetH=true;var b=el("div","cm-db");
     // v72: taula girada (una fila per concepte, una columna per mes, el més recent primer); al mòbil només els 2 últims mesos
@@ -2246,7 +2266,7 @@ function renderCRM(){
 // ---------------- ACCESSOS (Albert 02/12/2026: «totes les opcions, 1,2,3,4»): registre de cada accés, alertes, tancar sessió i bloquejar. Només DIRECCIÓ ----------------
 // L'app apunta: login, obertura (com a molt 1 cop cada 30 min per aparell) i login_fallit, via la funció «registre-acces» (la IP la posa el servidor).
 // La ciutat/país els omple el PC amb la base DB-IP (fora de línia). Tancar sessió: perfiles.sessio_revocada_at; l'app ho mira en obrir-se i cada 3 min.
-var AC=[],AC_PERF=[],AC_OK=false,AC_US={},AC_CONF={},AC_F={u:"",d:"7"},AC_V="v73";
+var AC=[],AC_PERF=[],AC_OK=false,AC_US={},AC_CONF={},AC_F={u:"",d:"7"},AC_V="v74";
 function acSb(){return api&&api.sb?api.sb:null}
 function acAparell(){try{var a=localStorage.getItem("crAparell");if(!a){a=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():(Date.now().toString(36)+Math.random().toString(36).slice(2));localStorage.setItem("crAparell",a)}return a}catch(e){return null}}
 function acInfo(){var u=navigator.userAgent||"";var mob=/Mobi|Android|iPhone|iPad/i.test(u);
