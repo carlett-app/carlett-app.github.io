@@ -548,7 +548,7 @@ table.t .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap
 .cp-seg{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 8px}.cp-seg button{font:600 12px var(--font);padding:5px 11px;border-radius:999px;border:1px solid rgba(128,128,128,.35);background:transparent;color:var(--muted);cursor:pointer}.cp-seg button[aria-pressed="true"]{background:var(--cc,#2f6fdf);border-color:var(--cc,#2f6fdf);color:#fff}
 .co-sec{margin:14px 0 4px;padding-top:10px;border-top:1px solid var(--line)}.co-h{font:800 14px var(--font);margin:0 0 6px;color:var(--text,inherit)}
 .co-lg{display:flex;flex-wrap:wrap;gap:4px 12px;font:600 11px var(--font);color:var(--muted);margin:0 0 4px}.co-lg i,.co-sw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px;flex:none}
-.co-gr line.co-g{stroke:var(--line);stroke-dasharray:2 3}.co-gw{overflow-x:auto;-webkit-overflow-scrolling:touch}.co-apart .cp-sub{font-style:italic}.co-av{margin:4px 0 6px 18px;padding:0;font:500 12px/1.4 var(--font);color:var(--muted)}
+.co-gr line.co-g{stroke:var(--line);stroke-dasharray:2 3}.co-gw{overflow-x:auto;-webkit-overflow-scrolling:touch}.co-apart .cp-sub{font-style:italic}.co-rr+.co-rr{margin-top:6px;padding-top:6px;border-top:1px dashed var(--line)}.co-rl{font:700 11px var(--font);color:var(--muted);margin-top:2px}.co-rt .v{font-size:22px}.co-av{margin:4px 0 6px 18px;padding:0;font:500 12px/1.4 var(--font);color:var(--muted)}
 .cp-dalt{display:block;margin:10px 0 2px auto;font:700 12px var(--font);padding:6px 12px;border-radius:999px;border:1px solid var(--cc,#2f6fdf);background:transparent;color:var(--cc,#2f6fdf);cursor:pointer}
 .cp-up{position:fixed;right:16px;bottom:24px;z-index:60;font:700 13px var(--font);padding:10px 14px;border-radius:999px;border:0;background:#2f6fdf;color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.35);cursor:pointer}@media (max-width:767px){.cp-up{bottom:calc(140px + env(safe-area-inset-bottom));right:10px;width:44px;height:44px;padding:0;font-size:0;opacity:.92}.cp-up::before{content:"↑";font:800 22px/44px var(--font)}}
 .cp-dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px;flex:none}.cp-sub{font:500 11px/1.35 var(--font);color:var(--muted);margin-top:2px;white-space:normal}.cp-sub-i{font:500 11px var(--font);color:var(--muted)}
@@ -2153,7 +2153,10 @@ function cmCostos(C){var M=cmCoA(C.mesos),n=M.length,b=el("div","cm-bloc co-bloc
   var tl=el("div","cm-tiles");b.appendChild(tl);
   var tile=function(l,o,neg){var mj=cmCoN(o.mitjana),tt=cmCoN(o.total),sv=neg?-mj:mj,c=el("div","cm-tile");c.style.setProperty("--cc",sv>=0?"#27a35b":"#d93a3a");
     c.appendChild(el("div","l",l));c.appendChild(el("div","v",cmEur(neg?-mj:mj)));c.appendChild(el("div","s","mitjana/mes · any: "+cmEur(neg?-tt:tt)));tl.appendChild(c)};
-  tile("Vendes netes",V);tile("Marge brut",MB);tile("Costos d'estructura",E,true);tile("Resultat operatiu",R);
+  tile("Vendes netes",V);tile("Marge brut",MB);tile("Costos d'estructura",E,true);
+  var OR=(C.apart&&C.apart.ornitorrinco_socis)||null,hiO=!!(OR&&OR.total!=null&&OR.mitjana!=null&&Array.isArray(OR.per_mes));   // v81 (Albert 12/12 09:39): dos resultats, amb i sense Ornitorrinco
+  if(!hiO)tile("Resultat operatiu",R);else{var rt=el("div","cm-tile co-rt"),rA=cmCoN(R.mitjana),rS=rA+cmCoN(OR.mitjana),tA=cmCoN(R.total),tS=tA+cmCoN(OR.total);rt.style.setProperty("--cc",rA>=0?"#27a35b":"#d93a3a");rt.appendChild(el("div","l","Resultat operatiu"));
+    [["Amb Ornitorrinco",rA,tA],["Sense Ornitorrinco",rS,tS]].forEach(function(x){var w=el("div","co-rr");w.appendChild(el("div","co-rl",x[0]));var v=el("div","v",cmEur(x[1]));v.style.color=x[1]>=0?"#27a35b":"#d93a3a";w.appendChild(v);var s=el("div","s","mitjana/mes · any: ");var b=el("b",null,cmEur(x[2]));b.style.color=x[2]>=0?"#27a35b":"#d93a3a";s.appendChild(b);w.appendChild(s);rt.appendChild(w)});tl.appendChild(rt)}
   // 2) vendes contra costos + línia del resultat
   var me=(C.apart&&C.apart.mercaderia_600)||{},orn=(C.apart&&C.apart.ornitorrinco_socis)||{},CV=(C.cost_vendes&&cmCoA(C.cost_vendes.per_mes).length)?C.cost_vendes:null,cvO=CV||me,cvN=CV?"Cost de vendes":"Mercaderia";
   var g2=el("div","co-sec");g2.appendChild(el("h3","co-h","Vendes contra costos, amb el resultat"));
@@ -2161,8 +2164,8 @@ function cmCostos(C){var M=cmCoA(C.mesos),n=M.length,b=el("div","cm-bloc co-bloc
   g2.appendChild(cmCoGraf(n,etq,parc,function(i){return [{v:cmCoN(cmCoA(V.per_mes)[i]),c:"#2f6fdf"}]},function(i){return [{v:cmCoN(cmCoA(cvO.per_mes)[i]),c:"#8a94a6"},{v:cmCoN(cmCoA(E.per_mes)[i]),c:"#d93a3a"},{v:cmCoN(cmCoA(orn.per_mes)[i]),c:"#c9a0dc"}]},function(i){return cmCoN(cmCoA(R.per_mes)[i])},"Vendes, costos i resultat per mes"));
   if(CV)g2.appendChild(el("div","cm-font","Barra de costos = "+cvN.toLowerCase()+" + costos d'estructura + Ornitorrinco; vendes − costos = resultat operatiu."));
   if(CV&&(CV.metode||cmCoA(CV.avisos).length))g2.appendChild(cpDet("Com es calcula el cost de vendes",function(){var o=[];if(CV.metode)o.push(el("div","cm-font",CV.metode));var ul=el("ul","co-av");cmCoA(CV.avisos).forEach(function(x){ul.appendChild(el("li",null,String(x)))});if(ul.children.length)o.push(ul);return o}));
-  g2.appendChild(cpDet("Taula per mes",function(){return cmTaula([["Mes"],["Vendes","r","s"],[cvN,"r","s"],["Marge brut","r","s"],["Estructura","r","s"],["% estructura","r","s"],["Resultat","r"]],M.map(function(m,i){var r=cmCoN(cmCoA(R.per_mes)[i]),pe=cmCoA(C.percentatge_estructura_sobre_vendes)[i];
-    return [etq(i)+(i===parc?" (parcial)":""),cmEur(cmCoA(V.per_mes)[i]),cmEur(cmCoA(cvO.per_mes)[i]),cmEur(cmCoA(MB.per_mes)[i]),cmEur(cmCoA(E.per_mes)[i]),pe==null?"–":cmNum(pe)+" %",el("b",r>=0?"cm-var bo":"cm-var no",cmEur(r))]}))}));
+  g2.appendChild(cpDet("Taula per mes",function(){return cmTaula([["Mes"],["Vendes","r","s"],[cvN,"r","s"],["Marge brut","r","s"],["Estructura","r","s"],["% estructura","r","s"],["Resultat","r"]].concat(hiO?[[cmMob()?"Sense Ornit.":"Sense Ornitorrinco","r"]]:[]),M.map(function(m,i){var r=cmCoN(cmCoA(R.per_mes)[i]),pe=cmCoA(C.percentatge_estructura_sobre_vendes)[i],rs=r+cmCoN(hiO?cmCoA(OR.per_mes)[i]:0);
+    var nb=function(x){return String(x).replace(/ (€|%)$/,"\u00a0$1")};return [etq(i)+(i===parc?" (parcial)":""),nb(cmEur(cmCoA(V.per_mes)[i])),nb(cmEur(cmCoA(cvO.per_mes)[i])),nb(cmEur(cmCoA(MB.per_mes)[i])),nb(cmEur(cmCoA(E.per_mes)[i])),pe==null?"–":cmNum(pe)+" %",el("b",r>=0?"cm-var bo":"cm-var no",nb(cmEur(r)))].concat(hiO?[el("b",rs>=0?"cm-var bo":"cm-var no",nb(cmEur(rs)))]:[])}))}));
   b.appendChild(g2);
   // 3) barres apilades per categories
   var CA=cmCoA(C.categories).filter(function(c){return c&&typeof c==="object"});
@@ -2341,7 +2344,7 @@ function renderCRM(){
 // ---------------- ACCESSOS (Albert 02/12/2026: «totes les opcions, 1,2,3,4»): registre de cada accés, alertes, tancar sessió i bloquejar. Només DIRECCIÓ ----------------
 // L'app apunta: login, obertura (com a molt 1 cop cada 30 min per aparell) i login_fallit, via la funció «registre-acces» (la IP la posa el servidor).
 // La ciutat/país els omple el PC amb la base DB-IP (fora de línia). Tancar sessió: perfiles.sessio_revocada_at; l'app ho mira en obrir-se i cada 3 min.
-var AC=[],AC_PERF=[],AC_OK=false,AC_US={},AC_CONF={},AC_F={u:"",d:"7"},AC_V="v80";
+var AC=[],AC_PERF=[],AC_OK=false,AC_US={},AC_CONF={},AC_F={u:"",d:"7"},AC_V="v81";
 function acSb(){return api&&api.sb?api.sb:null}
 function acAparell(){try{var a=localStorage.getItem("crAparell");if(!a){a=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():(Date.now().toString(36)+Math.random().toString(36).slice(2));localStorage.setItem("crAparell",a)}return a}catch(e){return null}}
 function acInfo(){var u=navigator.userAgent||"";var mob=/Mobi|Android|iPhone|iPad/i.test(u);
