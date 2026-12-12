@@ -2170,11 +2170,17 @@ function cmCostos(C){var M=cmCoA(C.mesos),n=M.length,b=el("div","cm-bloc co-bloc
   // 3) barres apilades per categories
   var CA=cmCoA(C.categories).filter(function(c){return c&&typeof c==="object"});
   if(CA.length){var g3=el("div","co-sec");g3.appendChild(el("h3","co-h","Costos d'estructura per categoria"));
-    g3.appendChild(cmCoGraf(n,etq,parc,null,function(i){return CA.map(function(c){return {v:cmCoN(cmCoA(c.per_mes)[i]),c:cmCoCol(c.color_suggerit),t:c.nom}})},null,"Costos d'estructura per categoria i mes"));
+    // v82 (Albert 12/12 10:33 «no es veu clar»): 5 categories més grans de l'any amb color propi + «Altres» en gris; el detall en passar per sobre es manté
+    var TOPN=5,PAL=["#FF9900","#4E79A7","#59A14F","#EDC948","#B07AA1"],GRIS="#8a94a6",TOP=CA.slice().sort(function(a,b){return cmCoN(b.total)-cmCoN(a.total)}).slice(0,TOPN),RES=CA.filter(function(c){return TOP.indexOf(c)<0});
+    var coCol=function(c){var k=TOP.indexOf(c);return k>=0?PAL[k]:GRIS};
+    var lg3=el("div","co-lg");TOP.map(function(c,k){return [PAL[k],c.nom||c.id||""]}).concat(RES.length?[[GRIS,"Altres categories ("+RES.length+")"]]:[]).forEach(function(x){var s=el("span");var d=el("i");d.style.background=x[0];s.appendChild(d);s.appendChild(document.createTextNode(x[1]));lg3.appendChild(s)});g3.appendChild(lg3);
+    g3.appendChild(cmCoGraf(n,etq,parc,null,function(i){var o=TOP.map(function(c,k){return {v:cmCoN(cmCoA(c.per_mes)[i]),c:PAL[k],t:c.nom}});
+      if(RES.length){var det=RES.map(function(c){return [c.nom||c.id||"",cmCoN(cmCoA(c.per_mes)[i])]}).filter(function(x){return Math.abs(x[1])>=0.5}).sort(function(a,b){return b[1]-a[1]});
+        o.push({v:RES.reduce(function(s,c){return s+cmCoN(cmCoA(c.per_mes)[i])},0),c:GRIS,t:"Altres categories",d:det.map(function(x){return "  · "+x[0]+": "+cmEur(x[1])}).join("\n")})}return o},null,"Costos d'estructura per categoria i mes"));
     // 4) llista de categories
     var vm=cmCoN(V.mitjana),ord=CA.slice().sort(function(a,b){return cmCoN(b.mitjana)-cmCoN(a.mitjana)}),mx=Math.max.apply(null,[1].concat(ord.map(function(c){return cmCoN(c.mitjana)})));
-    g3.appendChild(cmTaula([["Categoria"],["Proporció",null,"s"],["% vendes","r","s"],["Mitjana/mes","r"]],ord.map(function(c){var w=el("span");var d=el("i","co-sw");d.style.background=cmCoCol(c.color_suggerit);w.appendChild(d);w.appendChild(document.createTextNode(c.nom||c.id||""));
-      return [w,cpBar(c.mitjana,mx,cmCoCol(c.color_suggerit),140),vm?cmNum(100*cmCoN(c.mitjana)/vm,1)+" %":"–",cmEur(c.mitjana)]})));
+    g3.appendChild(cmTaula([["Categoria"],["Proporció",null,"s"],["% vendes","r","s"],["Mitjana/mes","r"]],ord.map(function(c){var w=el("span");var d=el("i","co-sw");d.style.background=coCol(c);w.appendChild(d);w.appendChild(document.createTextNode(c.nom||c.id||""));
+      return [w,cpBar(c.mitjana,mx,coCol(c),140),vm?cmNum(100*cmCoN(c.mitjana)/vm,1)+" %":"–",cmEur(c.mitjana)]})));
     g3.appendChild(el("div","cm-font","Ordenades de més a menys per mitjana mensual. % sobre vendes = mitjana de la categoria ÷ mitjana de vendes netes ("+cmEur(vm)+")."));
     b.appendChild(g3)}
   // 5) a part: no és cost real
@@ -2197,7 +2203,7 @@ function cmCoGraf(n,etq,parc,esq,dre,lin,lbl){var ns="http://www.w3.org/2000/svg
   var cw=(W-pl-pr)/Math.max(1,n),bw=Math.max(4,Math.min(26,cw*(esq?0.34:0.6))),pts=[];
   for(i=0;i<n;i++){var cx=pl+cw*(i+.5),g=mk("g",i===parc?{opacity:.5}:{});
     if(esq)esq(i).forEach(function(sg){var y1=y(Math.max(0,sg.v)),y0=y(0);var r=mk("rect",{x:cx-bw-1,y:Math.min(y1,y0),width:bw,height:Math.max(1,Math.abs(y0-y1)),fill:sg.c,rx:2},null,g);tit(r,etq(i)+": "+cmEur(sg.v))});
-    if(dre){var acc=0,dx=esq?cx+1:cx-bw/2;dre(i).forEach(function(sg){var v=Math.max(0,sg.v);if(!v)return;var y1=y(acc+v),y0=y(acc);var r=mk("rect",{x:dx,y:y1,width:bw,height:Math.max(.5,y0-y1),fill:sg.c},null,g);tit(r,etq(i)+(sg.t?" · "+sg.t:"")+": "+cmEur(sg.v));acc+=v})}
+    if(dre){var acc=0,dx=esq?cx+1:cx-bw/2;dre(i).forEach(function(sg){var v=Math.max(0,sg.v);if(!v)return;var y1=y(acc+v),y0=y(acc);var r=mk("rect",{x:dx,y:y1,width:bw,height:Math.max(.5,y0-y1),fill:sg.c},null,g);tit(r,etq(i)+(i===parc?" (parcial)":"")+(sg.t?" · "+sg.t:"")+": "+cmEur(sg.v)+(sg.d?"\n"+sg.d:""));acc+=v})}
     if(lin)pts.push([cx,y(lin(i)),lin(i)]);
     mk("text",{x:cx,y:H-8,"text-anchor":"middle",style:mob?"font-size:10px":""},(mob?etq(i).slice(0,3):etq(i))+(i===parc?"*":""))}
   if(lin&&pts.length){mk("polyline",{points:pts.map(function(p){return p[0]+","+p[1]}).join(" "),fill:"none",stroke:"#27a35b","stroke-width":2.5,"stroke-linejoin":"round"});
@@ -2344,7 +2350,7 @@ function renderCRM(){
 // ---------------- ACCESSOS (Albert 02/12/2026: «totes les opcions, 1,2,3,4»): registre de cada accés, alertes, tancar sessió i bloquejar. Només DIRECCIÓ ----------------
 // L'app apunta: login, obertura (com a molt 1 cop cada 30 min per aparell) i login_fallit, via la funció «registre-acces» (la IP la posa el servidor).
 // La ciutat/país els omple el PC amb la base DB-IP (fora de línia). Tancar sessió: perfiles.sessio_revocada_at; l'app ho mira en obrir-se i cada 3 min.
-var AC=[],AC_PERF=[],AC_OK=false,AC_US={},AC_CONF={},AC_F={u:"",d:"7"},AC_V="v81";
+var AC=[],AC_PERF=[],AC_OK=false,AC_US={},AC_CONF={},AC_F={u:"",d:"7"},AC_V="v82";
 function acSb(){return api&&api.sb?api.sb:null}
 function acAparell(){try{var a=localStorage.getItem("crAparell");if(!a){a=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():(Date.now().toString(36)+Math.random().toString(36).slice(2));localStorage.setItem("crAparell",a)}return a}catch(e){return null}}
 function acInfo(){var u=navigator.userAgent||"";var mob=/Mobi|Android|iPhone|iPad/i.test(u);
