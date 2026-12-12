@@ -2105,6 +2105,10 @@ function renderCMI(){
   if(P)bB.appendChild(cmLinia("Proveïdors pendents de pagar",P.total,cmG(a,"B.proveidors.total"),false,function(){return [el("div","cm-font","Sense IVA: "+cmEur(P.sense_iva)+" · ContaSOL 400+410: "+cmEur(P.contasol_400_410)+" (diferència "+cmNum(P.dif_pct)+" %)"),
     cmTaula([["Codi",null,"s"],["Proveïdor"],["Factures","r","s"],["Més antiga",null,"s"],["Pendent","r"]],(P.detall||[]).map(function(d){return [d.compte,d.nom,cmNum(d.factures),d.mes_antiga,cmEur(d.import)]}))]},P.font));
   if(Ad)bB.appendChild(cmLinia("Hisenda, Seguretat Social i nòmines",Ad.total,cmG(a,"B.administracions.total"),false,function(){return [cmIvaSeparat(Ad.iva_separat,cmG(a,"B.administracions.iva_separat")),cmTaula([["Compte",null,"s"],["Nom"],["Deute","r"]],(Ad.detall||[]).map(function(d){return [d.compte,d.nom,cmEur(d.import)]}))]},Ad.font));
+  // v78 (12/12/2026): línies de B que ja sumen al total del JSON i no es veien (anticips de clients; Visa pendent només si no és 0)
+  var An=f.B.anticips_clients,Vi=f.B.visa_pendent;
+  if(An&&An.total!=null)bB.appendChild(cmLinia("Anticips de clients",An.total,cmG(a,"B.anticips_clients.total"),false,function(){return An.saldo_contasol!=null?el("div","cm-font","Saldo ContaSOL: "+cmEur(An.saldo_contasol)):null},An.font));
+  if(Vi&&+Vi.total)bB.appendChild(cmLinia("Visa pendent",Vi.total,cmG(a,"B.visa_pendent.total"),false,function(){return Vi.saldo_contasol!=null?el("div","cm-font","Saldo ContaSOL: "+cmEur(Vi.saldo_contasol)):null},Vi.font));
   var Q=f.B.quota_mensual_deutes;if(Q&&Q.total!=null)bB.insertBefore(cmNoSuma(   // v77 (Albert 12/12 06:53): just a sota del títol «B · Deute»
 cmLinia("Quota mensual total deutes",Q.total,cmG(a,"B.quota_mensual_deutes.total"),false,function(){var fq=[];
     var cd=Array.isArray(Q.cdti)?Q.cdti.filter(function(c){return c&&typeof c==="object"}):[];
@@ -2270,7 +2274,7 @@ function renderCRM(){
 // ---------------- ACCESSOS (Albert 02/12/2026: «totes les opcions, 1,2,3,4»): registre de cada accés, alertes, tancar sessió i bloquejar. Només DIRECCIÓ ----------------
 // L'app apunta: login, obertura (com a molt 1 cop cada 30 min per aparell) i login_fallit, via la funció «registre-acces» (la IP la posa el servidor).
 // La ciutat/país els omple el PC amb la base DB-IP (fora de línia). Tancar sessió: perfiles.sessio_revocada_at; l'app ho mira en obrir-se i cada 3 min.
-var AC=[],AC_PERF=[],AC_OK=false,AC_US={},AC_CONF={},AC_F={u:"",d:"7"},AC_V="v77";
+var AC=[],AC_PERF=[],AC_OK=false,AC_US={},AC_CONF={},AC_F={u:"",d:"7"},AC_V="v78";
 function acSb(){return api&&api.sb?api.sb:null}
 function acAparell(){try{var a=localStorage.getItem("crAparell");if(!a){a=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():(Date.now().toString(36)+Math.random().toString(36).slice(2));localStorage.setItem("crAparell",a)}return a}catch(e){return null}}
 function acInfo(){var u=navigator.userAgent||"";var mob=/Mobi|Android|iPhone|iPad/i.test(u);
