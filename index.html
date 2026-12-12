@@ -2155,8 +2155,12 @@ function cmCostos(C){var M=cmCoA(C.mesos),n=M.length,b=el("div","cm-bloc co-bloc
     c.appendChild(el("div","l",l));c.appendChild(el("div","v",cmEur(neg?-mj:mj)));c.appendChild(el("div","s","mitjana/mes · any: "+cmEur(neg?-tt:tt)));tl.appendChild(c)};
   tile("Vendes netes",V);tile("Marge brut",MB);tile("Costos d'estructura",E,true);
   var OR=(C.apart&&C.apart.ornitorrinco_socis)||null,hiO=!!(OR&&OR.total!=null&&OR.mitjana!=null&&Array.isArray(OR.per_mes));   // v81 (Albert 12/12 09:39): dos resultats, amb i sense Ornitorrinco
-  if(!hiO)tile("Resultat operatiu",R);else{var rt=el("div","cm-tile co-rt"),rA=cmCoN(R.mitjana),rS=rA+cmCoN(OR.mitjana),tA=cmCoN(R.total),tS=tA+cmCoN(OR.total);rt.style.setProperty("--cc",rA>=0?"#27a35b":"#d93a3a");rt.appendChild(el("div","l","Resultat operatiu"));
-    [["Amb Ornitorrinco",rA,tA],["Sense Ornitorrinco",rS,tS]].forEach(function(x){var w=el("div","co-rr");w.appendChild(el("div","co-rl",x[0]));var v=el("div","v",cmEur(x[1]));v.style.color=x[1]>=0?"#27a35b":"#d93a3a";w.appendChild(v);var s=el("div","s","mitjana/mes · any: ");var b=el("b",null,cmEur(x[2]));b.style.color=x[2]>=0?"#27a35b":"#d93a3a";s.appendChild(b);w.appendChild(s);rt.appendChild(w)});tl.appendChild(rt)}
+  var AMc=cmCoA(C.categories).filter(function(c){return c&&typeof c==="object"&&(c.id==="amortitzacions_estimacio"||/^Amortitzacions \(estimaci/.test(String(c.nom||"")))})[0]||null,hiA=!!(AMc&&cmCoN(AMc.total)&&AMc.mitjana!=null);   // v83 (Albert 12/12 «A, B i C ok»): amortitzacions estimades (resten al resultat) i resultat sense l'estimació
+  if(!hiO&&!hiA)tile("Resultat operatiu",R);else{var rt=el("div","cm-tile co-rt"),rA=cmCoN(R.mitjana),tA=cmCoN(R.total),oM=hiO?cmCoN(OR.mitjana):0,oT=hiO?cmCoN(OR.total):0,aM=hiA?cmCoN(AMc.mitjana):0,aT=hiA?cmCoN(AMc.total):0;rt.style.setProperty("--cc",rA>=0?"#27a35b":"#d93a3a");rt.appendChild(el("div","l","Resultat operatiu"));
+    var RW=hiO&&hiA?[["Amb Ornitorrinco i amortitzacions estimades",rA,tA],["Sense Ornitorrinco",rA+oM,tA+oT],["Sense amortitzacions estimades",rA+aM,tA+aT],["Sense Ornitorrinco ni amortitzacions estimades",rA+oM+aM,tA+oT+aT]]:hiO?[["Amb Ornitorrinco",rA,tA],["Sense Ornitorrinco",rA+oM,tA+oT]]:[["Amb amortitzacions estimades",rA,tA],["Sense l'estimació d'amortitzacions",rA+aM,tA+aT]];
+    var RG=rt;if(RW.length>2){rt.style.gridColumn="1/-1";if(cmMob()&&tl.lastChild)tl.lastChild.style.gridColumn="1/-1";RG=el("div");RG.style.display="grid";RG.style.gridTemplateColumns="1fr 1fr";RG.style.columnGap="14px";rt.appendChild(RG)}
+    RW.forEach(function(x,ix){var w=el("div","co-rr");if(RG!==rt){w.style.marginTop=ix>=2?"6px":"0";w.style.paddingTop=ix>=2?"6px":"0";w.style.borderTop=ix>=2?"1px dashed var(--line)":"none"}w.appendChild(el("div","co-rl",x[0]));var v=el("div","v",cmEur(x[1]));v.style.color=x[1]>=0?"#27a35b":"#d93a3a";w.appendChild(v);var s=el("div","s","mitjana/mes · any: ");var b=el("b",null,cmEur(x[2]));b.style.color=x[2]>=0?"#27a35b":"#d93a3a";s.appendChild(b);w.appendChild(s);RG.appendChild(w)});tl.appendChild(rt)}
+  if(hiA)b.appendChild(el("div","cm-font co-amn","⚠ Amortitzacions: "+cmEur(AMc.mitjana)+"/mes són una ESTIMACIÓ (pendent del quadre de la gestoria) i resten al resultat. "+(AMc.nota?String(AMc.nota).replace(/^Estimació:\s*(.)/,function(m,c){return c.toUpperCase()}):"")));
   // 2) vendes contra costos + línia del resultat
   var me=(C.apart&&C.apart.mercaderia_600)||{},orn=(C.apart&&C.apart.ornitorrinco_socis)||{},CV=(C.cost_vendes&&cmCoA(C.cost_vendes.per_mes).length)?C.cost_vendes:null,cvO=CV||me,cvN=CV?"Cost de vendes":"Mercaderia";
   var g2=el("div","co-sec");g2.appendChild(el("h3","co-h","Vendes contra costos, amb el resultat"));
@@ -2187,6 +2191,8 @@ function cmCostos(C){var M=cmCoA(C.mesos),n=M.length,b=el("div","cm-bloc co-bloc
   var ap=[["Mercaderia (600)",me],["Ornitorrinco (socis)",orn]].filter(function(x){return x[1]&&x[1].total!=null});
   if(ap.length){var g5=el("div","co-sec co-apart");g5.appendChild(el("h3","co-h","A part · no és cost real"));
     g5.appendChild(cmTaula([["Concepte"],["Any","r","s"],["Mitjana/mes","r"]],ap.map(function(x){return [cpPila(x[0],x[1].nota||"no és cost real"),cmEur(x[1].total),cmEur(x[1].mitjana)]})));b.appendChild(g5)}
+  var Q=C.quota_deute_pagada;if(Q&&typeof Q==="object"&&(Q.mitjana!=null||Q.quota_cmi!=null)){var g6=el("div","co-sec co-apart co-quota");g6.appendChild(el("h3","co-h","Informatiu · no suma al resultat"));
+    g6.appendChild(cmTaula([["Concepte"],["Mitjana/mes","r"]],[[cpPila("Quota mensual total pagada","Capital + interessos. "+String(Q.nota||"Només informativa: el capital no és despesa.").replace(/^Quota mensual total pagada \(capital \+ interessos\)\.\s*/,"")),cmEur(Q.mitjana!=null?Q.mitjana:Q.quota_cmi)]]));b.appendChild(g6)}
   return b}
 // gràfic de barres per mes (ES5, SVG): esq = barra simple (vendes), dre = barra apilada; línia opcional (resultat)
 function cmCoGraf(n,etq,parc,esq,dre,lin,lbl){var ns="http://www.w3.org/2000/svg",mob=cmMob(),W=Math.max(300,Math.min(900,($("cmBox").clientWidth||640)-26)),H=mob?230:260,pl=mob?38:52,pr=8,top=12,bot=24;
@@ -2350,7 +2356,7 @@ function renderCRM(){
 // ---------------- ACCESSOS (Albert 02/12/2026: «totes les opcions, 1,2,3,4»): registre de cada accés, alertes, tancar sessió i bloquejar. Només DIRECCIÓ ----------------
 // L'app apunta: login, obertura (com a molt 1 cop cada 30 min per aparell) i login_fallit, via la funció «registre-acces» (la IP la posa el servidor).
 // La ciutat/país els omple el PC amb la base DB-IP (fora de línia). Tancar sessió: perfiles.sessio_revocada_at; l'app ho mira en obrir-se i cada 3 min.
-var AC=[],AC_PERF=[],AC_OK=false,AC_US={},AC_CONF={},AC_F={u:"",d:"7"},AC_V="v82";
+var AC=[],AC_PERF=[],AC_OK=false,AC_US={},AC_CONF={},AC_F={u:"",d:"7"},AC_V="v83";
 function acSb(){return api&&api.sb?api.sb:null}
 function acAparell(){try{var a=localStorage.getItem("crAparell");if(!a){a=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():(Date.now().toString(36)+Math.random().toString(36).slice(2));localStorage.setItem("crAparell",a)}return a}catch(e){return null}}
 function acInfo(){var u=navigator.userAgent||"";var mob=/Mobi|Android|iPhone|iPad/i.test(u);
