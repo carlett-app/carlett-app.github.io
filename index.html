@@ -665,6 +665,7 @@ table.t .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap
         <h2><span class="step">4</span>Observaciones <span class="opt">opcional</span></h2>
         <div class="chips" id="obsChips" style="margin-bottom:14px"></div>
         <label class="f">Forma de pago<select id="selPago"></select></label>
+        <label class="f" style="margin-top:12px">Nota en el albarán · sale impresa (máx. 20)<input type="text" id="txtObsAlb" maxlength="20" autocomplete="off" placeholder="Ej.: Su pedido nº 4521"><span class="hint" id="obsAlbN" style="text-align:right">0 / 20</span></label>
         <label class="f" style="margin-top:12px">Notas para la oficina<textarea id="txtObs" maxlength="1000" placeholder="Ej.: regalar 10 ganchos, entregar antes del viernes, llamar a la tienda antes de enviar"></textarea></label>
       </div>
     </section>
@@ -916,7 +917,7 @@ function supabaseApi(){
     stock:function(){return sb.rpc("stock_app").then(chk).catch(function(){return []})},
     tarifaCli:function(){return sb.from("tarifa_cliente").select("cliente_codigo,articulo_codigo,precio").then(chk).catch(function(){return []})},
     articulos:function(){return fetchAll(function(a,b){return sb.from("articulos").select("codigo,descripcion,modelo,colores,precio,familia").eq("activo",true).order("codigo").range(a,b)})},
-    crearPedido:function(p){return sb.rpc("crear_pedido",{p_cliente:p.cliente,p_direccion:p.direccion||"",p_obs:p.obs||"",p_forma_pago:p.pago||"",p_lineas:p.lineas}).then(chk).then(function(d){return d[0]})},
+    crearPedido:function(p){return sb.rpc("crear_pedido2",{p_cliente:p.cliente,p_direccion:p.direccion||"",p_obs:p.obs||"",p_forma_pago:p.pago||"",p_lineas:p.lineas,p_obs_albaran:p.obs_alb||""}).then(chk).then(function(d){return d[0]})},
     pedidos:function(){return sb.from("pedidos").select("*,clientes(nombre,nombre_com),perfiles!pedidos_agente_id_fkey(nombre)").order("creado",{ascending:false}).limit(500).then(chk)},
     lineas:function(id){return sb.from("pedido_lineas").select("*").eq("pedido_id",id).order("pos").then(chk)},
     crearDir:function(o){return sb.rpc("crear_direccion",{p_cliente:o.cliente,p_nombre:o.nombre||"",p_direccion:o.direccion,p_cp:o.cp,p_poblacion:o.poblacion,p_provincia:o.provincia||""}).then(chk).then(function(d){return Array.isArray(d)?d[0]:d})},
@@ -929,7 +930,7 @@ function supabaseApi(){
     validar:function(id,uid){return sb.from("pedidos").update({estado:"validado",validado_por:uid,validado_en:new Date().toISOString()}).eq("id",id).eq("estado","pendiente").select("id").then(chk).then(function(d){if(!d||!d.length)throw {message:"no se ha validado (sin permiso o ya estaba validado)"};return d})},
     pendientes:function(id){return sb.from("pedido_pendiente").select("articulo_codigo,unidades,factusol_b,estado").eq("pedido_id",id).then(chk)},
     cancelar:function(id,m){return sb.rpc("cancelar_pedido",{p_id:id,p_motivo:m||null}).then(chk)},
-    modificar:function(id,o){return sb.rpc("modificar_pedido",{p_id:id,p_cliente:o.cliente,p_direccion:o.direccion||"",p_obs:o.obs||"",p_forma_pago:o.pago||"",p_lineas:o.lineas}).then(chk).then(function(d){return Array.isArray(d)?d[0]:d})},
+    modificar:function(id,o){return sb.rpc("modificar_pedido2",{p_id:id,p_cliente:o.cliente,p_direccion:o.direccion||"",p_obs:o.obs||"",p_forma_pago:o.pago||"",p_lineas:o.lineas,p_obs_albaran:o.obs_alb||""}).then(chk).then(function(d){return Array.isArray(d)?d[0]:d})},
     rechazar:function(id,m){return sb.from("pedidos").update({estado:"rechazado",motivo:m}).eq("id",id).select("id").then(chk).then(function(d){if(!d||!d.length)throw {message:"no se ha rechazado (sin permiso)"};return d})},
     watch:function(fn){return sb.channel("pedidos").on("postgres_changes",{event:"*",schema:"public",table:"pedidos"},fn).subscribe()},
     trucades:function(){var d=new Date();d.setDate(d.getDate()-120);return sb.from("trucades").select("*").gte("ts",d.toISOString()).order("ts",{ascending:false}).limit(3000).then(chk)},
@@ -1399,7 +1400,7 @@ function vzBuscaCli(text){
 async function vzPrecios(cod){if(!precioCache[cod]){try{var ps=await api.precios(cod);var m={};ps.forEach(function(x){m[x.articulo_codigo]=x});precioCache[cod]=m}catch(e){precioCache[cod]={}}}return precioCache[cod]}
 async function vzDirs(cod){var ds=dirCache[cod];if(!ds){try{ds=await api.direcciones(cod)}catch(e){ds=[]}dirCache[cod]=ds}return ds}
 function vzCalcula(cod,lineas){var desa=order;var ret=null;
-  try{order={cliente:cod,direccion:"",lineas:[],obs:"",chips:[],pago:""};
+  try{order={cliente:cod,direccion:"",lineas:[],obs:"",obs_alb:"",chips:[],pago:""};
     lineas.forEach(function(x){var a=artOf(x.articulo);if(!a)return;var u=ultimo(a),t=tarOf(a.codigo);order.lineas.push({articulo:a.codigo,descripcion:a.descripcion,color:"",unidades:x.unidades,precio:u?+u.precio:(+a.precio||0),dto:t?0:(u?+u.dto_pct||0:0),src:t?"tarifa":(u?"ultimo":"base")})});
     repricing();
     ret={lineas:order.lineas.filter(function(l){return !esPortes(l)}).map(function(l){var t=tarOf(l.articulo);return {articulo:l.articulo,descripcion:l.descripcion,unidades:l.unidades,precio:l.precio,descuento_pct:l.dto||0,origen:l.src==="tarifa"?(t&&t.especial?"precio especial del cliente":"tarifa "+(t&&t.tarifa||"")+(l.tramo?" · tramo "+l.tramo:"")):(l.src==="ultimo"?"último precio del cliente":"precio base")}}),
@@ -1484,7 +1485,7 @@ async function vzExecuta(nom,inp,st){st=st||vzSt();
 // Comprova la proposta (sense tocar res) i, si no és prova, la posa a la pantalla
 async function vzAplicaProposta(inp,nomesComprova,st){st=st||vzSt();
   var cli=vzCliScope().find(function(x){return x.codigo===inp.cliente_codigo});if(!cli)return "cliente no válido";
-  await vzPrecios(cli.codigo);var errs=[],canvis=[];var o={cliente:cli.codigo,direccion:inp.direccion_id||"",lineas:[],obs:"",chips:[],pago:""};
+  await vzPrecios(cli.codigo);var errs=[],canvis=[];var o={cliente:cli.codigo,direccion:inp.direccion_id||"",lineas:[],obs:"",obs_alb:"",chips:[],pago:""};
   var ds=await vzDirs(cli.codigo);if(o.direccion){if(!ds.some(function(d){return String(d.id)===String(o.direccion)}))errs.push("la dirección "+o.direccion+" no es de este cliente")}
   (inp.lineas||[]).forEach(function(x){var a=artOf(x.articulo);if(!a||!vzArtOk(a)){errs.push(x.articulo+" no existe o no se puede vender");return}
     var cs=vzArtCols(a);if(VZ_DESCAT.indexOf(String(x.color).toUpperCase())>=0){errs.push(a.codigo+": el color "+x.color+" está descatalogado");return}
@@ -3345,6 +3346,7 @@ function detalle(p){
     b.appendChild(kv);
     (p.direccion_id?api.direccion(p.direccion_id):Promise.resolve(null)).then(function(d){d=d||c;dd.textContent=[d.nombre&&d!==c?d.nombre:null,d.direccion,[d.cp,d.poblacion].filter(Boolean).join(" "),d.provincia].filter(Boolean).join(", ")||"Dirección fiscal"}).catch(function(){dd.textContent="—"});
     if(p.observaciones)b.appendChild(el("div","obs",p.observaciones));
+    if(p.obs_albaran){var oab=el("div","obs");oab.style.cssText="background:var(--bg);border-left-color:var(--fg);margin-top:8px";oab.appendChild(el("b",null,"Nota en el albarán: "));oab.appendChild(document.createTextNode(p.obs_albaran));b.appendChild(oab)}
     var t=el("table","t");var hd=el("tr");["Producto","Uds.","Precio","Dto.","Importe"].forEach(function(h,i){var th=el("th",null,h);if(i)th.className="n";hd.appendChild(th)});var th0=el("thead");th0.appendChild(hd);t.appendChild(th0);
     var tb=el("tbody");var ld=el("tr");var ltd=el("td","muted","Cargando líneas…");ltd.colSpan=5;ld.appendChild(ltd);tb.appendChild(ld);t.appendChild(tb);b.appendChild(t);
     var splitBox=el("div");b.insertBefore(splitBox,t);
@@ -3477,7 +3479,7 @@ function promptCancel(b,cb){
 function failPed(e){var m=(e&&e.message)||"";if(/ya está validado/i.test(m)){toast(m);refresh();return}fail(e)}
 function editarPedido(p){
   return api.lineas(p.id).then(function(ls){
-    var o={cliente:p.cliente_codigo,direccion:p.direccion_id||"",lineas:[],obs:p.observaciones||"",chips:[],pago:p.forma_pago_pedida||"",editId:p.id,editNum:p.numero,editOrig:{},pend:pendDe(p),canvis:canvisDe(p)};
+    var o={cliente:p.cliente_codigo,direccion:p.direccion_id||"",lineas:[],obs:p.observaciones||"",obs_alb:p.obs_albaran||"",chips:[],pago:p.forma_pago_pedida||"",editId:p.id,editNum:p.numero,editOrig:{},pend:pendDe(p),canvis:canvisDe(p)};
     ls.sort(function(a,b){return (a.pos||0)-(b.pos||0)}).forEach(function(l){
       var k=String(l.articulo_codigo).toUpperCase();
       if(k!==PORTES_COD)o.editOrig[k]=(o.editOrig[k]||0)+(+l.unidades||0);
@@ -3534,7 +3536,7 @@ setInterval(function(){if(uid&&isOficina&&document.visibilityState==="visible")r
 var OBS_CHIPS=["Regalar ganchos","Pago a 60 días","Pago a 90 días","Urgente","Llamar antes de entregar","Enviar con el próximo pedido","Pedido de muestra / expositor"];
 function draftKey(){return "carlett_borrador_"+(uid||"")}
 function saveDraft(){try{if(order&&(order.cliente||order.lineas.length))localStorage.setItem(draftKey(),JSON.stringify(order));else localStorage.removeItem(draftKey())}catch(e){}}
-function blankOrder(){return {cliente:null,direccion:"",lineas:[],obs:"",chips:[],pago:""}}
+function blankOrder(){return {cliente:null,direccion:"",lineas:[],obs:"",obs_alb:"",chips:[],pago:""}}
 function openOrder(){
   if(!order){var d=null;try{d=JSON.parse(localStorage.getItem(draftKey())||"null")}catch(e){}
     order=d&&d.lineas?d:blankOrder();
@@ -3771,8 +3773,11 @@ function drawObs(){
       if(/^Pago a/.test(t)&&i<0){order.chips=order.chips.filter(function(x){return x===t||!/^Pago a/.test(x)})}
       saveDraft();drawObs()});b.appendChild(c)});
   $("txtObs").value=order.obs||"";
+  $("txtObsAlb").value=order.obs_alb||"";obsAlbN();
 }
 $("txtObs").addEventListener("input",function(){order.obs=this.value;saveDraft()});
+function obsAlbN(){var n=$("txtObsAlb").value.length;$("obsAlbN").textContent=n+" / 20";$("obsAlbN").style.color=n>=17?"var(--warn)":""}
+$("txtObsAlb").addEventListener("input",function(){order.obs_alb=this.value;obsAlbN();saveDraft()});
 function total(){
   var t=order?order.lineas.reduce(function(s,l){return s+lineImp(l)},0):0;
   var u=order?order.lineas.reduce(function(s,l){return s+(esPortes(l)?0:(+l.unidades||0))},0):0;
@@ -3806,13 +3811,14 @@ $("btnRevisar").addEventListener("click",function(){
     var pk=pendKeys();if(pk.length)add("Pendientes añadidos",pk.map(function(k){return "pedido "+k}).join(", ")+" (se envía lo que tenga stock)");
     var fsR=faltaStock();if(fsR.length)b.appendChild(bloquePend(fsR.map(function(f){var ya=Math.max(0,f.d);return {cod:f.cod,ahora:ya,pend:f.q-ya}}),true));
     var o=obsText();if(o)b.appendChild(el("div","obs",o));
+    var oa=(order.obs_alb||"").trim();if(oa){var ob=el("div","obs");ob.style.cssText="background:var(--bg);border-left-color:var(--fg);margin-top:8px";ob.appendChild(el("b",null,"Nota en el albarán: "));ob.appendChild(document.createTextNode(oa));b.appendChild(ob)}
     var t=el("table","t");var hd=el("tr");["Producto","Uds.","Precio","Importe"].forEach(function(h,i){var th=el("th",null,h);if(i)th.className="n";hd.appendChild(th)});var th0=el("thead");th0.appendChild(hd);t.appendChild(th0);
     var tb=el("tbody");var tot=0;order.lineas.forEach(function(l){var tr=el("tr");var td=el("td");td.appendChild(el("div",null,l.descripcion));td.appendChild(el("div","hint",l.articulo+(l.color?" · "+l.color:"")+(l.dto?" · dto. "+NUM.format(l.dto)+" %":"")));tr.appendChild(td);var im=lineImp(l);tot+=im;[NUM.format(l.unidades),eur(l.precio),eur(im)].forEach(function(v){tr.appendChild(el("td","n",v))});tb.appendChild(tr)});
     var tr=el("tr");tr.style.fontWeight="600";var td=el("td",null,"Base sin IVA");td.colSpan=3;tr.appendChild(td);tr.appendChild(el("td","n",eur(tot)));tb.appendChild(tr);t.appendChild(tb);b.appendChild(t);
     var ac=el("div","actions");var bk=el("button","btn line","Seguir editando");bk.type="button";bk.addEventListener("click",closeSheet);
     var go2=el("button","btn primary",order.editId?"Guardar cambios":"Enviar pedido");go2.type="button";
     go2.addEventListener("click",function(){go2.disabled=true;go2.textContent="Enviando…";
-      var payload={cliente:order.cliente,direccion:order.direccion,obs:o,pago:order.pago,lineas:order.lineas.map(function(l){return{articulo:l.articulo,descripcion:l.descripcion,color:l.color||"",unidades:l.unidades,precio:l.precio,dto:l.dto||0}})};
+      var payload={cliente:order.cliente,direccion:order.direccion,obs:o,obs_alb:oa,pago:order.pago,lineas:order.lineas.map(function(l){return{articulo:l.articulo,descripcion:l.descripcion,color:l.color||"",unidades:l.unidades,precio:l.precio,dto:l.dto||0}})};
       var esEdit=!!order.editId;
       var pll=pendKeys().map(function(k){var a=k.split("-");return {serie:a[0],numero:+a[1]}}),pendAvis="";
       (esEdit?api.modificar(order.editId,payload):api.crearPedido(payload))
