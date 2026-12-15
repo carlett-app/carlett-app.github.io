@@ -908,7 +908,7 @@ function supabaseApi(){
     logout:function(){return sb.auth.signOut()},
     refresh:function(){return sb.auth.refreshSession().then(function(r){return r&&r.data?r.data.session:null}).catch(function(){return null})},
     perfil:function(){return sb.auth.getUser().then(function(r){return sb.from("perfiles").select("*").eq("id",r.data.user.id).single().then(chk)})},
-    perfiles:function(){return sb.from("perfiles").select("id,nombre,rol,agente_codigo").then(chk)},
+    perfiles:function(){return sb.from("perfiles").select("id,nombre,rol,agente_codigo,activo").then(chk)},
     comisiones:function(){return sb.from("comisiones").select("*").then(chk)},
     clientes:function(){return fetchAll(function(a,b){return sb.from("clientes").select("codigo,nombre,nombre_com,nif,agente_codigo,forma_pago,forma_pago_txt,direccion,cp,poblacion,provincia,pais,aviso,tarifa_tipo").order("nombre").range(a,b)})},
     precios:function(cli){return sb.from("ultimo_precio").select("articulo_codigo,precio,dto_pct,fecha").eq("cliente_codigo",cli).then(chk)},
@@ -930,6 +930,7 @@ function supabaseApi(){
     validar:function(id,uid){return sb.from("pedidos").update({estado:"validado",validado_por:uid,validado_en:new Date().toISOString()}).eq("id",id).eq("estado","pendiente").select("id").then(chk).then(function(d){if(!d||!d.length)throw {message:"no se ha validado (sin permiso o ya estaba validado)"};return d})},
     pendientes:function(id){return sb.from("pedido_pendiente").select("articulo_codigo,unidades,factusol_b,estado").eq("pedido_id",id).then(chk)},
     cancelar:function(id,m){return sb.rpc("cancelar_pedido",{p_id:id,p_motivo:m||null}).then(chk)},
+    setAgente:function(id,cod){return sb.rpc("pedido_set_agente",{p_id:id,p_codigo:cod}).then(chk)},   /* v88 */
     modificar:function(id,o){return sb.rpc("modificar_pedido2",{p_id:id,p_cliente:o.cliente,p_direccion:o.direccion||"",p_obs:o.obs||"",p_forma_pago:o.pago||"",p_lineas:o.lineas,p_obs_albaran:o.obs_alb||""}).then(chk).then(function(d){return Array.isArray(d)?d[0]:d})},
     rechazar:function(id,m){return sb.from("pedidos").update({estado:"rechazado",motivo:m}).eq("id",id).select("id").then(chk).then(function(d){if(!d||!d.length)throw {message:"no se ha rechazado (sin permiso)"};return d})},
     watch:function(fn){return sb.channel("pedidos").on("postgres_changes",{event:"*",schema:"public",table:"pedidos"},fn).subscribe()},
@@ -2482,7 +2483,7 @@ function renderCRM(){
 // ---------------- ACCESSOS (Albert 02/12/2026: «totes les opcions, 1,2,3,4»): registre de cada accés, alertes, tancar sessió i bloquejar. Només DIRECCIÓ ----------------
 // L'app apunta: login, obertura (com a molt 1 cop cada 30 min per aparell) i login_fallit, via la funció «registre-acces» (la IP la posa el servidor).
 // La ciutat/país els omple el PC amb la base DB-IP (fora de línia). Tancar sessió: perfiles.sessio_revocada_at; l'app ho mira en obrir-se i cada 3 min.
-var AC=[],AC_PERF=[],AC_OK=false,AC_US={},AC_CONF={},AC_F={u:"",d:"7"},AC_V="v86";
+var AC=[],AC_PERF=[],AC_OK=false,AC_US={},AC_CONF={},AC_F={u:"",d:"7"},AC_V="v88";
 function acSb(){return api&&api.sb?api.sb:null}
 function acAparell(){try{var a=localStorage.getItem("crAparell");if(!a){a=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():(Date.now().toString(36)+Math.random().toString(36).slice(2));localStorage.setItem("crAparell",a)}return a}catch(e){return null}}
 function acInfo(){var u=navigator.userAgent||"";var mob=/Mobi|Android|iPhone|iPad/i.test(u);
@@ -3210,12 +3211,31 @@ function pedidoRow(p,showAgent){
   var r=el("button","row");r.type="button";
   r.appendChild(el("span","ini","#"+p.numero));
   var m=el("div","main");m.appendChild(el("div","t",nombreCli(p)));
-  m.appendChild(el("div","m",fdate(p.creado)+(showAgent?" · "+agName(p):"")+(p.albaran?" · Albarán "+p.albaran:"")));
+  m.appendChild(el("div","m",fdate(p.creado)+(showAgent?" · "+agName(p):"")+(p.entrada_oficina&&!isOficina?" · Pedido por teléfono ("+primerNom(p.entrada_oficina)+")":"")+(p.albaran?" · Albarán "+p.albaran:"")));
   r.appendChild(m);
   var rr=el("div","r");rr.appendChild(el("div","amt",eur(p.base)));rr.appendChild(badge(p.estado));r.appendChild(rr);
   r.addEventListener("click",function(){detalle(p)});return r;
 }
-function agName(p){if(p.perfiles&&p.perfiles.nombre)return p.perfiles.nombre;var a=PERF.find(function(x){return x.id===p.agente_id});return a?a.nombre:"Agente "+(p.agente_codigo||"")}
+/* v88 (Albert 15/12/2026): comandes entrades per l'oficina (Aracely per telèfon) a nom de l'agent del client, que l'oficina pot canviar */
+function agCodeName(cod){if(cod==null||cod==="")return "Sin agente";var us=PERF.filter(function(a){return a.rol==="agente"&&String(a.agente_codigo)===String(cod)});var ac=us.filter(function(a){return a.activo!==false});if(ac.length)us=ac;return us.length?us.map(function(a){return a.nombre}).join(" + "):"Agente "+cod}
+function agOpcions(){var m={};PERF.forEach(function(a){if(a.rol==="agente"&&a.activo!==false&&a.agente_codigo!=null&&a.agente_codigo!=="")m[String(a.agente_codigo)]=1});CLI.forEach(function(c){if(c.agente_codigo!=null&&c.agente_codigo!=="")m[String(c.agente_codigo)]=1});return Object.keys(m).map(function(k){return {cod:k,nom:agCodeName(k)}}).sort(function(a,b){var x=/^Agente \d/.test(a.nom),y=/^Agente \d/.test(b.nom);if(x!==y)return x?1:-1;return a.nom.localeCompare(b.nom,"es")||(+a.cod)-(+b.cod)})}
+function agCodeOf(id){var a=PERF.find(function(x){return x.id===id});return a&&a.agente_codigo!=null?String(a.agente_codigo):""}
+function agDefCli(c){return c&&c.agente_codigo!=null&&c.agente_codigo!==""?String(c.agente_codigo):""}
+function agSelVisible(){return isOficina&&!!order&&!(order.editId&&!order.entradaOfi)}
+function drawAgSel(c){
+  var w=$("agSel");if(!w){w=el("div");w.id="agSel";w.style.marginTop="14px";$("cliPicked").parentNode.appendChild(w)}
+  var show=!!c&&agSelVisible();w.hidden=!show;w.textContent="";if(!show)return;
+  var def=agDefCli(c);if(order.agente==null)order.agente=order.editId?(order.agenteOrig||""):def;
+  var l=el("label","f","Agente del pedido");var s=document.createElement("select");s.id="selAgente";s.setAttribute("aria-label","Agente del pedido");
+  if(!def&&!(order.editId&&order.agenteOrig)||!order.agente){var o0=el("option",null,"Sin agente (pedido de oficina)");o0.value="";s.appendChild(o0)}
+  var ops=agOpcions();if(order.agente&&!ops.some(function(o){return o.cod===String(order.agente)}))ops.unshift({cod:String(order.agente),nom:agCodeName(order.agente)});
+  ops.forEach(function(o){var x=el("option",null,o.nom+" · cód. "+o.cod+(o.cod===def?" (el del cliente)":""));x.value=o.cod;s.appendChild(x)});
+  s.value=String(order.agente||"");l.appendChild(s);w.appendChild(l);
+  var h=el("div","hint");w.appendChild(h);
+  function hint(){h.textContent=order.agente?"Lo verá en su app, contará en su comisión y recibirá el correo del albarán, como si lo hubiera hecho él.":"Sin agente: no hay comisión ni correo a ningún agente.";if(order.agente&&String(order.agente)!==def){h.textContent+=" ⚠ No es el agente de la ficha del cliente ("+agCodeName(def)+").";h.style.color="var(--danger,#b42318)"}else h.style.color=""}
+  s.addEventListener("change",function(){order.agente=this.value;saveDraft();hint()});hint();
+}
+function agName(p){if(p.entrada_oficina)return agCodeName(p.agente_codigo)+" · tel. "+primerNom(p.entrada_oficina);if(p.perfiles&&p.perfiles.nombre)return p.perfiles.nombre;var a=PERF.find(function(x){return x.id===p.agente_id});return a?a.nombre:"Agente "+(p.agente_codigo||"")}
 $("btnNuevo").addEventListener("click",function(){go("nuevo")});
 
 // ---------------- Oficina: pedidos ----------------
@@ -3225,7 +3245,7 @@ $("fAgente").addEventListener("change",function(){fAg=this.value;renderOficina()
 function renderOficina(){
   var s=$("fAgente");if(!s.options.length||s.dataset.n!==String(PERF.length)){s.textContent="";s.dataset.n=String(PERF.length);var o=el("option",null,"Todos los agentes");o.value="";s.appendChild(o);PERF.filter(function(a){return a.rol==="agente"}).sort(function(a,b){return a.nombre<b.nombre?-1:1}).forEach(function(a){var x=el("option",null,a.nombre);x.value=a.id;s.appendChild(x)});s.value=fAg}
   var rows=PED.filter(function(p){
-    if(fAg&&p.agente_id!==fAg)return false;
+    if(fAg&&p.agente_id!==fAg&&!(p.entrada_oficina&&agCodeOf(fAg)&&agCodeOf(fAg)===String(p.agente_codigo)))return false;
     if(fEst==="pendiente")return p.estado==="pendiente";
     if(fEst==="curso")return ["validado","en_proceso","error"].indexOf(p.estado)>=0;
     if(fEst==="albaran")return p.estado==="albaran";return true});
@@ -3339,7 +3359,7 @@ function detalle(p){
     var c=CLI.find(function(x){return x.codigo===p.cliente_codigo})||{};
     if(c.aviso)b.appendChild(el("div","aviso-cli","⚠ Cliente: "+c.aviso));
     add("Cliente",p.cliente_codigo+" · "+nombreCli(p));
-    if(isOficina)add("Agente",agName(p));add("Fecha",fdate(p.creado));
+    if(isOficina)add("Agente",p.entrada_oficina?agCodeName(p.agente_codigo)+(p.agente_manual?" (cambiado a mano)":""):agName(p));if(p.entrada_oficina)add("Entrada por",p.entrada_oficina+" (Carlett, por teléfono)");add("Fecha",fdate(p.creado));
     add("Forma de pago",p.forma_pago_pedida?p.forma_pago_pedida+" (pedido por el agente)":(c.forma_pago_txt||null));
     add("Albarán",p.albaran);if(p.motivo)add(p.estado==="rechazado"||p.estado==="cancelado"?"Motivo":"Aviso",p.motivo);if(p.modificado_en&&p.estado!=="cancelado")add("Modificado",fdate(p.modificado_en));
     var dd=el("dd",null,"Cargando…");kv.appendChild(el("dt",null,"Envío"));kv.appendChild(dd);
@@ -3479,7 +3499,7 @@ function promptCancel(b,cb){
 function failPed(e){var m=(e&&e.message)||"";if(/ya está validado/i.test(m)){toast(m);refresh();return}fail(e)}
 function editarPedido(p){
   return api.lineas(p.id).then(function(ls){
-    var o={cliente:p.cliente_codigo,direccion:p.direccion_id||"",lineas:[],obs:p.observaciones||"",obs_alb:p.obs_albaran||"",chips:[],pago:p.forma_pago_pedida||"",editId:p.id,editNum:p.numero,editOrig:{},pend:pendDe(p),canvis:canvisDe(p)};
+    var o={cliente:p.cliente_codigo,direccion:p.direccion_id||"",lineas:[],obs:p.observaciones||"",obs_alb:p.obs_albaran||"",chips:[],pago:p.forma_pago_pedida||"",editId:p.id,editNum:p.numero,editOrig:{},pend:pendDe(p),canvis:canvisDe(p),entradaOfi:!!p.entrada_oficina,agenteOrig:p.agente_codigo==null?"":String(p.agente_codigo),agente:null};
     ls.sort(function(a,b){return (a.pos||0)-(b.pos||0)}).forEach(function(l){
       var k=String(l.articulo_codigo).toUpperCase();
       if(k!==PORTES_COD)o.editOrig[k]=(o.editOrig[k]||0)+(+l.unidades||0);
@@ -3553,13 +3573,13 @@ function drawOrder(){
   var c=order.cliente?CLI.find(function(x){return x.codigo===order.cliente}):null;
   $("cliPicked").hidden=!c;$("cliSearch").hidden=!!c;
   var av=$("avisoCli");if(!av){av=el("div","aviso-cli");av.id="avisoCli";$("cliPicked").after(av)}av.hidden=!(c&&c.aviso);av.textContent=c&&c.aviso?"⚠ "+c.aviso:"";pintaPendFS(c,av);
-  ["secDir","secLin","secObs"].forEach(function(s){$(s).hidden=!c});
+  ["secDir","secLin","secObs"].forEach(function(s){$(s).hidden=!c});drawAgSel(c);
   if(c){
     var p=$("cliPicked");p.textContent="";
     p.appendChild(el("span","ini",initials(c.nombre_com||c.nombre)));
     var m=el("div","main");m.appendChild(el("div","t",c.nombre_com||c.nombre));
     m.appendChild(el("div","m",["Cód. "+c.codigo,c.nombre_com&&c.nombre_com!==c.nombre?c.nombre:null,c.poblacion].filter(Boolean).join(" · ")));p.appendChild(m);
-    var ch=el("button","btn sm line","Cambiar");ch.type="button";ch.addEventListener("click",function(){if(order.lineas.length&&!confirm2(ch,"Cambiar"))return;order.cliente=null;order.direccion="";saveDraft();drawOrder();$("qCli").focus()});if(!order.editId)p.appendChild(ch);
+    var ch=el("button","btn sm line","Cambiar");ch.type="button";ch.addEventListener("click",function(){if(order.lineas.length&&!confirm2(ch,"Cambiar"))return;order.cliente=null;order.direccion="";order.agente=null;saveDraft();drawOrder();$("qCli").focus()});if(!order.editId)p.appendChild(ch);
     loadDirs(c);loadPrecios(c);drawPago(c);
   }else{searchCli()}
   drawLines();drawObs();total();
@@ -3578,7 +3598,7 @@ function searchCli(){
   res.slice(0,30).forEach(function(c){
     var r=el("button","row");r.type="button";r.appendChild(el("span","ini",String(c.codigo)));
     var m=el("div","main");m.appendChild(el("div","t",c.nombre_com||c.nombre));m.appendChild(el("div","m",[c.poblacion,c.provincia].filter(Boolean).join(" · ")));if(c.aviso)m.appendChild(el("div","aviso-mini","⚠ "+c.aviso));r.appendChild(m);
-    r.addEventListener("click",function(){order.cliente=c.codigo;order.direccion="";$("qCli").value="";repricing();saveDraft();drawOrder();setTimeout(function(){$("qArt").focus({preventScroll:true})},50)});
+    r.addEventListener("click",function(){order.cliente=c.codigo;order.direccion="";order.agente=null;$("qCli").value="";repricing();saveDraft();drawOrder();setTimeout(function(){$("qArt").focus({preventScroll:true})},50)});
     box.appendChild(r);
   });
 }
@@ -3806,6 +3826,7 @@ $("btnRevisar").addEventListener("click",function(){
     add("Cliente",c.codigo+" · "+(c.nombre_com||c.nombre));
     add("Envío",$("selDir").selectedOptions[0]?$("selDir").selectedOptions[0].textContent:"Dirección fiscal");
     add("Forma de pago",order.pago||("La habitual"+(c.forma_pago_txt?" ("+c.forma_pago_txt+")":"")));
+    if(agSelVisible())add("Agente",agCodeName(order.agente)+(order.agente?" (verá el pedido y recibirá el albarán)":""));
     b.appendChild(kv);
     var cvL=canvisLlista();if(cvL.length)add("Cambio de textil",cvL.map(function(x){return NUM.format(x.unidades)+" × "+nomArt(x.articulo)}).join(", ")+" (el almacén lo prepara)");
     var pk=pendKeys();if(pk.length)add("Pendientes añadidos",pk.map(function(k){return "pedido "+k}).join(", ")+" (se envía lo que tenga stock)");
@@ -3824,6 +3845,7 @@ $("btnRevisar").addEventListener("click",function(){
       (esEdit?api.modificar(order.editId,payload):api.crearPedido(payload))
       .then(function(r){if(!api.pendPedido||(!pll.length&&!esEdit))return r;return api.pendPedido(r.id,pll).then(function(){return r},function(e){pendAvis+="⚠ El pedido se ha guardado, pero NO se han podido añadir los pedidos pendientes: "+((e&&e.message)||e)+". Modifícalo para volver a intentarlo.";return r})})
       .then(function(r){var cl=canvisLlista();if(!api.canviTextil||(!cl.length&&!esEdit))return r;return api.canviTextil(r.id,cl).then(function(){return r},function(e){pendAvis+="⚠ El pedido se ha guardado, pero NO se ha podido guardar el cambio de textil: "+((e&&e.message)||e)+". Modifícalo para volver a intentarlo. ";return r})})
+      .then(function(r){if(!api.setAgente||!agSelVisible())return r;var orig=esEdit?(order.agenteOrig||""):agDefCli(c);var nou=order.agente==null?orig:String(order.agente);if(!nou||nou===String(orig))return r;return api.setAgente(r.id,+nou).then(function(){return r},function(e){pendAvis+="⚠ El pedido se ha guardado, pero NO se ha podido cambiar el agente: "+((e&&e.message)||e)+". Modifícalo para volver a intentarlo. ";return r})})   /* v88 */
       .then(function(r){order=null;try{localStorage.removeItem(draftKey())}catch(e){}
         b.textContent="";var ok=el("div");ok.style.cssText="text-align:center;padding:18px 0";
         var ic=el("div",null,"✓");ic.style.cssText="width:72px;height:72px;border-radius:50%;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;font-size:34px;margin:0 auto 16px";ok.appendChild(ic);
