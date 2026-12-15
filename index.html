@@ -2483,7 +2483,7 @@ function renderCRM(){
 // ---------------- ACCESSOS (Albert 02/12/2026: «totes les opcions, 1,2,3,4»): registre de cada accés, alertes, tancar sessió i bloquejar. Només DIRECCIÓ ----------------
 // L'app apunta: login, obertura (com a molt 1 cop cada 30 min per aparell) i login_fallit, via la funció «registre-acces» (la IP la posa el servidor).
 // La ciutat/país els omple el PC amb la base DB-IP (fora de línia). Tancar sessió: perfiles.sessio_revocada_at; l'app ho mira en obrir-se i cada 3 min.
-var AC=[],AC_PERF=[],AC_OK=false,AC_US={},AC_CONF={},AC_F={u:"",d:"7"},AC_V="v88";
+var AC=[],AC_PERF=[],AC_OK=false,AC_US={},AC_CONF={},AC_F={u:"",d:"7"},AC_V="v90";
 function acSb(){return api&&api.sb?api.sb:null}
 function acAparell(){try{var a=localStorage.getItem("crAparell");if(!a){a=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():(Date.now().toString(36)+Math.random().toString(36).slice(2));localStorage.setItem("crAparell",a)}return a}catch(e){return null}}
 function acInfo(){var u=navigator.userAgent||"";var mob=/Mobi|Android|iPhone|iPad/i.test(u);
@@ -3211,14 +3211,14 @@ function pedidoRow(p,showAgent){
   var r=el("button","row");r.type="button";
   r.appendChild(el("span","ini","#"+p.numero));
   var m=el("div","main");m.appendChild(el("div","t",nombreCli(p)));
-  m.appendChild(el("div","m",fdate(p.creado)+(showAgent?" · "+agName(p):"")+(p.entrada_oficina&&!isOficina?" · Pedido por teléfono ("+primerNom(p.entrada_oficina)+")":"")+(p.albaran?" · Albarán "+p.albaran:"")));
+  m.appendChild(el("div","m",fdate(p.creado)+(showAgent?" · "+agName(p):"")+(p.entrada_oficina&&!isOficina?" · Pedido gestionado por CARLETT oficina":"")+(p.albaran?" · Albarán "+p.albaran:"")));
   r.appendChild(m);
   var rr=el("div","r");rr.appendChild(el("div","amt",eur(p.base)));rr.appendChild(badge(p.estado));r.appendChild(rr);
   r.addEventListener("click",function(){detalle(p)});return r;
 }
 /* v88 (Albert 15/12/2026): comandes entrades per l'oficina (Aracely per telèfon) a nom de l'agent del client, que l'oficina pot canviar */
 function agCodeName(cod){if(cod==null||cod==="")return "Sin agente";var us=PERF.filter(function(a){return a.rol==="agente"&&String(a.agente_codigo)===String(cod)});var ac=us.filter(function(a){return a.activo!==false});if(ac.length)us=ac;return us.length?us.map(function(a){return a.nombre}).join(" + "):"Agente "+cod}
-function agOpcions(){var m={};PERF.forEach(function(a){if(a.rol==="agente"&&a.activo!==false&&a.agente_codigo!=null&&a.agente_codigo!=="")m[String(a.agente_codigo)]=1});CLI.forEach(function(c){if(c.agente_codigo!=null&&c.agente_codigo!=="")m[String(c.agente_codigo)]=1});return Object.keys(m).map(function(k){return {cod:k,nom:agCodeName(k)}}).sort(function(a,b){var x=/^Agente \d/.test(a.nom),y=/^Agente \d/.test(b.nom);if(x!==y)return x?1:-1;return a.nom.localeCompare(b.nom,"es")||(+a.cod)-(+b.cod)})}
+function agOpcions(){var m={};PERF.forEach(function(a){if(a.rol==="agente"&&a.activo!==false&&a.agente_codigo!=null&&a.agente_codigo!=="")m[String(a.agente_codigo)]=1});return Object.keys(m).map(function(k){return {cod:k,nom:agCodeName(k)}}).sort(function(a,b){var x=/^Agente \d/.test(a.nom),y=/^Agente \d/.test(b.nom);if(x!==y)return x?1:-1;return a.nom.localeCompare(b.nom,"es")||(+a.cod)-(+b.cod)})}
 function agCodeOf(id){var a=PERF.find(function(x){return x.id===id});return a&&a.agente_codigo!=null?String(a.agente_codigo):""}
 function agDefCli(c){return c&&c.agente_codigo!=null&&c.agente_codigo!==""?String(c.agente_codigo):""}
 function agSelVisible(){return isOficina&&!!order&&!(order.editId&&!order.entradaOfi)}
@@ -3232,7 +3232,7 @@ function drawAgSel(c){
   ops.forEach(function(o){var x=el("option",null,o.nom+" · cód. "+o.cod+(o.cod===def?" (el del cliente)":""));x.value=o.cod;s.appendChild(x)});
   s.value=String(order.agente||"");l.appendChild(s);w.appendChild(l);
   var h=el("div","hint");w.appendChild(h);
-  function hint(){h.textContent=order.agente?"Lo verá en su app, contará en su comisión y recibirá el correo del albarán, como si lo hubiera hecho él.":"Sin agente: no hay comisión ni correo a ningún agente.";if(order.agente&&String(order.agente)!==def){h.textContent+=" ⚠ No es el agente de la ficha del cliente ("+agCodeName(def)+").";h.style.color="var(--danger,#b42318)"}else h.style.color=""}
+  function hint(){var conApp=PERF.some(function(a){return a.rol==="agente"&&a.activo!==false&&String(a.agente_codigo)===String(order.agente)});h.textContent=order.agente?(conApp?"Lo verá en su app, contará en su comisión y recibirá el correo del albarán, como si lo hubiera hecho él.":"Contará en su comisión. Este agente no tiene la app: no verá el pedido ni recibirá correo."):"Sin agente: no hay comisión ni correo a ningún agente.";if(order.agente&&String(order.agente)!==def){h.textContent+=" ⚠ No es el agente de la ficha del cliente ("+agCodeName(def)+").";h.style.color="var(--danger,#b42318)"}else h.style.color=""}
   s.addEventListener("change",function(){order.agente=this.value;saveDraft();hint()});hint();
 }
 function agName(p){if(p.entrada_oficina)return agCodeName(p.agente_codigo)+" · tel. "+primerNom(p.entrada_oficina);if(p.perfiles&&p.perfiles.nombre)return p.perfiles.nombre;var a=PERF.find(function(x){return x.id===p.agente_id});return a?a.nombre:"Agente "+(p.agente_codigo||"")}
@@ -3359,7 +3359,7 @@ function detalle(p){
     var c=CLI.find(function(x){return x.codigo===p.cliente_codigo})||{};
     if(c.aviso)b.appendChild(el("div","aviso-cli","⚠ Cliente: "+c.aviso));
     add("Cliente",p.cliente_codigo+" · "+nombreCli(p));
-    if(isOficina)add("Agente",p.entrada_oficina?agCodeName(p.agente_codigo)+(p.agente_manual?" (cambiado a mano)":""):agName(p));if(p.entrada_oficina)add("Entrada por",p.entrada_oficina+" (Carlett, por teléfono)");add("Fecha",fdate(p.creado));
+    if(isOficina)add("Agente",p.entrada_oficina?agCodeName(p.agente_codigo)+(p.agente_manual?" (cambiado a mano)":""):agName(p));if(p.entrada_oficina)add("Gestionado por",isOficina?"CARLETT oficina ("+p.entrada_oficina+")":"CARLETT oficina");add("Fecha",fdate(p.creado));
     add("Forma de pago",p.forma_pago_pedida?p.forma_pago_pedida+" (pedido por el agente)":(c.forma_pago_txt||null));
     add("Albarán",p.albaran);if(p.motivo)add(p.estado==="rechazado"||p.estado==="cancelado"?"Motivo":"Aviso",p.motivo);if(p.modificado_en&&p.estado!=="cancelado")add("Modificado",fdate(p.modificado_en));
     var dd=el("dd",null,"Cargando…");kv.appendChild(el("dt",null,"Envío"));kv.appendChild(dd);
