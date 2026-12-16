@@ -1964,6 +1964,29 @@ function cmDeuteNom(base,R){if(!R.ord.length)return base;var t=R.ord.map(functio
 function cmDeuteCos(D,R,caps,fila,nota){var o=[];if(nota)o.push(el("div","cm-av-q",nota));if(R.ord.length>1)o.push(cmTaula([["Tipus"],["Contractes","r","s"],["Pendent","r"]],R.ord.map(function(k){return [k,cmNum(R.o[k].n),cmEur(R.o[k].v)]}).concat([[el("b",null,"Total"),"",el("b",null,cmEur(D.total))]])));
   if(R.ord.length&&Math.abs(R.s-(+D.total||0))>=1)o.push(el("div","cm-av-q","⚠ La suma del detall ("+cmEur(R.s)+") no quadra amb el total ("+cmEur(D.total)+")."));
   o.push(cmTaula(caps,(Array.isArray(D.detall)?D.detall:[]).map(fila)));return o}
+/* v91 (Albert 16/12/2026 19:42): recorregut del deute a curt (B.curt.linies[]: límit, disposat i disponible de cada pòlissa i línia de comerç exterior). Només mostra; el càlcul el fa el CMI (DELSOL). */
+function cmRecorregut(D){var ls=Array.isArray(D&&D.linies)?D.linies.filter(function(x){return x&&typeof x==="object"}):[];if(!ls.length)return [];
+  var e0=function(v){return v==null||v===""?"–":cmEur(v)},sD=0,sV=0,hiV=false;
+  var fil=ls.map(function(d){sD+=+d.disposat||0;if(d.disponible!=null){sV+=+d.disponible||0;hiV=true}
+    var nom=el("span");nom.appendChild(document.createTextNode(d.entitat||""));if(d.estat&&d.estat!=="activa")nom.appendChild(el("span","cm-font"," ("+d.estat+")"));
+    return [nom,d.tipus||"",e0(d.limit),e0(d.disposat),d.disponible==null?"–":el("b",null,cmEur(d.disponible)),d.venciment||"–"]});
+  var dt=D.disponible_total!=null?+D.disponible_total:(hiV?sV:null);
+  fil.push([el("b",null,"Total"),"",D.limit_total!=null?el("b",null,cmEur(D.limit_total)):"",el("b",null,cmEur(sD)),dt==null?"–":el("b",null,cmEur(dt)),""]);
+  var o=[el("div","co-h2","Recorregut de pòlisses i línies"+(dt!=null?" · disponible "+cmEur(dt):""))];
+  if(D.nota_recorregut)o.push(el("div","cm-font",D.nota_recorregut));
+  o.push(cmTaula([["Entitat"],["Tipus",null,"s"],["Límit","r","s"],["Disposat","r"],["Disponible","r"],["Venciment",null,"s"]],fil));
+  if(D.disponible_total!=null&&hiV&&Math.abs(sV-dt)>=1)o.push(el("div","cm-av-q","⚠ La suma dels disponibles ("+cmEur(sV)+") no quadra amb el total disponible ("+cmEur(dt)+")."));
+  o.push(el("div","co-h2","Deute pendent"));return o}
+/* v91: detall de la quota mensual (B.quota_mensual_deutes.detall[].quota_mensual; CDTI en equivalent mensual) que quadra amb el total */
+function cmQuotaDetall(Q){var cd={};(Array.isArray(Q.cdti)?Q.cdti:[]).forEach(function(c){if(c&&c.entitat)cd[c.entitat]=c});var s=0;
+  var fq=Q.detall.filter(function(d){return d&&typeof d==="object"}).map(function(d){s+=+d.quota_mensual||0;var c=cd[d.entitat],n=el("span");
+    n.appendChild(document.createTextNode((d.entitat||"")+(d.producte?" · "+d.producte:"")));if(c)n.appendChild(el("span","cm-font"," ("+(c.periodicitat?c.periodicitat+", ":"")+"equivalent mensual)"));
+    return [n,cmEur(d.quota_mensual)]});
+  fq.push([el("b",null,"Total"+(Q.contractes!=null?" ("+cmNum(Q.contractes)+" contractes)":"")),el("b",null,cmEur(Q.total))]);
+  var o=[Q.nota?el("div","cm-font",Q.nota):null,cmTaula([["Contracte"],["Quota/mes","r"]],fq)];
+  if(Math.abs(s-(+Q.total||0))>=0.01)o.push(el("div","cm-av-q","⚠ La suma del detall ("+cmEur(s)+") no quadra amb el total ("+cmEur(Q.total)+")."));
+  var ip=Q.interessos_polisses_estimat;if(ip&&ip.import!=null)o.push(el("div","cm-font","Interessos estimats de pòlisses i comerç exterior: "+cmEur(ip.import)+" al mes (informatiu, no suma)."));
+  return o}
 function cmBloc(titol,total,cc){var b=el("div","cm-bloc");b.style.setProperty("--cc",cc);var h=el("h2");h.appendChild(el("span",null,titol));h.appendChild(el("span",null,cmEur(total)));b.appendChild(h);return b}
 /* v73 (Albert 11/12/2026 05:57): Direcció › Compres. Dades: cmi_kpis periode «compres» (compres_actual.json d'en Josep; el puja cmi_app.ps1, dl-dv 7:20).
    Model: JOSEP GALEOTE\CMI\Quadre_Compres.html. Es mostra tal com ve del JSON, sense recalcular cap total. Dates ETD/ETA/arribada: «estimada». Mai es desa enlloc. */
@@ -2112,7 +2135,7 @@ function renderCMI(){
   var capsD=[["Entitat"],["Producte",null,"s"],["Demanat","r","s"],["Pendent","r"],["Quota/mes","r","s"],["Interès",null,"s"],["Venciment",null,"s"]],filaD=function(d){return [d.entitat,d.producte,cmEur(d.demanat),cmEur(d.pendent),cmEur(d.quota),d.tipus,d.venciment]};
   var critCanvi=a&&(a._critMix||cmCrit(f)!==cmCrit(a)),notaC=critCanvi?"Criteri canviat respecte de "+cmEtq(a)+" (abans les pòlisses i les quotes dels pròxims 12 mesos anaven a curt): "+(a.tipus==="mitjana"?"no es compara amb la mitjana.":"no es compara amb aquell mes."):null;
   if(L){var RL=cmDeute(L);bB.appendChild(cmLinia(cmDeuteNom("Deute a llarg",RL),L.total,critCanvi?null:cmG(a,"B.llarg.total"),false,function(){return cmDeuteCos(L,RL,capsD,filaD,notaC)},L.font))}
-  if(Cu){var RC=cmDeute(Cu);bB.appendChild(cmLinia(cmDeuteNom("Deute a curt",RC),Cu.total,critCanvi?null:cmG(a,"B.curt.total"),false,function(){return cmDeuteCos(Cu,RC,capsD,filaD,notaC)},Cu.font))}
+  if(Cu){var RC=cmDeute(Cu);bB.appendChild(cmLinia(cmDeuteNom("Deute a curt",RC),Cu.total,critCanvi?null:cmG(a,"B.curt.total"),false,function(){return cmRecorregut(Cu).concat(cmDeuteCos(Cu,RC,capsD,filaD,notaC))},Cu.font))}
   if(P)bB.appendChild(cmLinia("Proveïdors pendents de pagar",P.total,cmG(a,"B.proveidors.total"),false,function(){return [el("div","cm-font","Sense IVA: "+cmEur(P.sense_iva)+" · ContaSOL 400+410: "+cmEur(P.contasol_400_410)+" (diferència "+cmNum(P.dif_pct)+" %)"),
     cmTaula([["Codi",null,"s"],["Proveïdor"],["Factures","r","s"],["Més antiga",null,"s"],["Pendent","r"]],(P.detall||[]).map(function(d){return [d.compte,d.nom,cmNum(d.factures),d.mes_antiga,cmEur(d.import)]}))]},P.font));
   if(Ad)bB.appendChild(cmLinia("Hisenda, Seguretat Social i nòmines",Ad.total,cmG(a,"B.administracions.total"),false,function(){return [cmIvaSeparat(Ad.iva_separat,cmG(a,"B.administracions.iva_separat")),cmTaula([["Compte",null,"s"],["Nom"],["Deute","r"]],(Ad.detall||[]).map(function(d){return [d.compte,d.nom,cmEur(d.import)]}))]},Ad.font));
@@ -2122,6 +2145,7 @@ function renderCMI(){
   if(Vi&&+Vi.total)bB.appendChild(cmLinia("Visa pendent",Vi.total,cmG(a,"B.visa_pendent.total"),false,function(){return Vi.saldo_contasol!=null?el("div","cm-font","Saldo ContaSOL: "+cmEur(Vi.saldo_contasol)):null},Vi.font));
   var Q=f.B.quota_mensual_deutes;if(Q&&Q.total!=null)bB.insertBefore(cmNoSuma(   // v77 (Albert 12/12 06:53): just a sota del títol «B · Deute»
 cmLinia("Quota mensual total deutes",Q.total,cmG(a,"B.quota_mensual_deutes.total"),false,function(){var fq=[];
+    if(Array.isArray(Q.detall)&&Q.detall.length)return cmQuotaDetall(Q);   // v91 (Albert 16/12 19:42): detall línia a línia amb quota_mensual (CDTI en equivalent mensual)
     var cd=Array.isArray(Q.cdti)?Q.cdti.filter(function(c){return c&&typeof c==="object"}):[];
     if(Q.prestecs!=null){fq.push(["Préstecs"+(cd.length?" (inclou CDTI)":""),cmEur(Q.prestecs)]);cd.forEach(function(c){fq.push([el("span","cm-font","   dins: "+(c.entitat||"CDTI")+(c.periodicitat?" ("+c.periodicitat+")":"")),el("span","cm-font",cmEur(c.quota_mensual_equivalent))])})}
     if(Q.leasings!=null)fq.push(["Leasings",cmEur(Q.leasings)]);
@@ -2483,7 +2507,7 @@ function renderCRM(){
 // ---------------- ACCESSOS (Albert 02/12/2026: «totes les opcions, 1,2,3,4»): registre de cada accés, alertes, tancar sessió i bloquejar. Només DIRECCIÓ ----------------
 // L'app apunta: login, obertura (com a molt 1 cop cada 30 min per aparell) i login_fallit, via la funció «registre-acces» (la IP la posa el servidor).
 // La ciutat/país els omple el PC amb la base DB-IP (fora de línia). Tancar sessió: perfiles.sessio_revocada_at; l'app ho mira en obrir-se i cada 3 min.
-var AC=[],AC_PERF=[],AC_OK=false,AC_US={},AC_CONF={},AC_F={u:"",d:"7"},AC_V="v90";
+var AC=[],AC_PERF=[],AC_OK=false,AC_US={},AC_CONF={},AC_F={u:"",d:"7"},AC_V="v91";
 function acSb(){return api&&api.sb?api.sb:null}
 function acAparell(){try{var a=localStorage.getItem("crAparell");if(!a){a=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():(Date.now().toString(36)+Math.random().toString(36).slice(2));localStorage.setItem("crAparell",a)}return a}catch(e){return null}}
 function acInfo(){var u=navigator.userAgent||"";var mob=/Mobi|Android|iPhone|iPad/i.test(u);
