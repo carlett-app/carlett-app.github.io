@@ -798,7 +798,7 @@ table.t .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap
       <p class="tq-foot" id="tqFoot"></p>
     </section>
     <section id="pCrm" hidden><div class="tq-head"><div><div class="eyebrow" id="crSub">info@carlett.com</div><h1>CRM</h1></div></div><div class="cr-kpi" id="crKpi"></div><div class="cr-grid" id="crGrid"></div><p class="tq-foot" id="crFoot"></p></section>
-    <section id="pKpis" hidden><div class="tq-head"><div><div class="eyebrow" id="kpSub">Només direcció</div><h1>KPIs</h1></div><button type="button" class="btn primary sm" id="kpNou">+ Nou KPI</button></div><div class="vd-seg cm-sw" id="kpSw" role="group" aria-label="Què vols veure"><button type="button" data-m="cmi">Quadre (CMI)</button><button type="button" data-m="ind">Indicadors</button></div><div id="cmBox" hidden></div><div id="kpBox"></div><p class="tq-foot" id="kpFoot">Els KPI marcats «Claude» els posa al dia en Claude amb les dades de CARLETT. Els «Manual», qui els editi.</p></section><section id="pCompres" hidden><div class="tq-head"><div><div class="eyebrow">Només direcció</div><h1>Compres</h1></div></div><div id="cpBox"></div></section><section id="pAccessos" hidden><div class="tq-head"><div><div class="eyebrow">Només direcció</div><h1>Accessos</h1></div></div><div id="acBox"></div></section><section id="pVendes" hidden>
+    <section id="pKpis" hidden><div class="tq-head"><div><div class="eyebrow" id="kpSub">Només direcció</div><h1>KPIs</h1></div><button type="button" class="btn primary sm" id="kpNou">+ Nou KPI</button></div><div class="vd-seg cm-sw" id="kpSw" role="group" aria-label="Què vols veure"><button type="button" data-m="cmi">Quadre (CMI)</button><button type="button" data-m="ind">Indicadors</button></div><div id="cmBox" hidden></div><div id="kpBox"></div><p class="tq-foot" id="kpFoot">Els KPI marcats «Claude» els posa al dia en Claude amb les dades de CARLETT. Els «Manual», qui els editi.</p></section><section id="pCompres" hidden><div class="tq-head"><div><div class="eyebrow">Només direcció</div><h1>Compres</h1></div></div><div id="cpBox"></div></section><section id="pMinut" hidden><div class="tq-head"><div><div class="eyebrow">Només direcció</div><h1>Carlett en 1 minuto</h1></div></div><div id="mnBox"></div></section><section id="pAccessos" hidden><div class="tq-head"><div><div class="eyebrow">Només direcció</div><h1>Accessos</h1></div></div><div id="acBox"></div></section><section id="pVendes" hidden>
       <div class="tq-head"><div><div class="eyebrow" id="vdSub">Dades de FactuSOL</div><h1>Facturació</h1></div></div>
       <div class="vd-kpi" id="vdKpi"></div>
       <h2 id="vdChT">Vendes per mes</h2>
@@ -946,7 +946,7 @@ function supabaseApi(){
     resoltAvis:function(ids){return sb.from("avisos").update({resolt:true,llegit:true}).in("id",ids).then(chk)},
     llegitAvis:function(ids){return sb.from("avisos").update({llegit:true}).in("id",ids).then(chk)},
     watchAvisos:function(fn){return sb.channel("avisos").on("postgres_changes",{event:"*",schema:"public",table:"avisos"},fn).subscribe()},
-    kpis:function(){return sb.from("kpis").select("*").order("grup").order("ordre").then(chk)},kpisHist:function(){return sb.from("kpis_historic").select("kpi_id,periode,valor,registrat_el").order("registrat_el",{ascending:true}).limit(3000).then(chk)},kpiSave:function(id,o){return (id?sb.from("kpis").update(o).eq("id",id):sb.from("kpis").insert(o)).then(chk)},kpiDel:function(id){return sb.from("kpis").delete().eq("id",id).then(chk)},cmi:function(){return sb.from("cmi_kpis").select("periode,dades,actualitzat_en").neq("periode","compres").order("periode").then(chk)},compres:function(){return sb.from("cmi_kpis").select("periode,dades,actualitzat_en").eq("periode","compres").then(chk)},kpiOrdre:function(rows){return Promise.all(rows.map(function(r){return sb.from("kpis").update({ordre:r.ordre}).eq("id",r.id).then(chk)}))},
+    kpis:function(){return sb.from("kpis").select("*").order("grup").order("ordre").then(chk)},kpisHist:function(){return sb.from("kpis_historic").select("kpi_id,periode,valor,registrat_el").order("registrat_el",{ascending:true}).limit(3000).then(chk)},kpiSave:function(id,o){return (id?sb.from("kpis").update(o).eq("id",id):sb.from("kpis").insert(o)).then(chk)},kpiDel:function(id){return sb.from("kpis").delete().eq("id",id).then(chk)},cmi:function(){return sb.from("cmi_kpis").select("periode,dades,actualitzat_en").not("periode","in","(compres,minut)").order("periode").then(chk)},compres:function(){return sb.from("cmi_kpis").select("periode,dades,actualitzat_en").eq("periode","compres").then(chk)},minut:function(){return sb.from("cmi_kpis").select("periode,dades,actualitzat_en").eq("periode","minut").then(chk)},kpiOrdre:function(rows){return Promise.all(rows.map(function(r){return sb.from("kpis").update({ordre:r.ordre}).eq("id",r.id).then(chk)}))},
     pedidoVoz:function(p){return sb.functions.invoke("pedido-voz",{body:p}).then(function(r){if(r.error)throw r.error;return r.data})},
     pedidoVozIA:async function(p){var s=(await sb.auth.getSession()).data.session;if(!s)throw new Error("sin sesión");var r=await fetch(CFG.supabaseUrl+"/functions/v1/pedido-voz",{method:"POST",headers:{"Authorization":"Bearer "+s.access_token,"apikey":CFG.supabaseAnonKey,"Content-Type":"application/json"},body:JSON.stringify(p)});var d=null;try{d=await r.json()}catch(e){}if(!r.ok)throw new Error((d&&d.error)||("IA "+r.status));return d},
     pedidoVozIAStream:async function(p,onText){var s=(await sb.auth.getSession()).data.session;if(!s)throw new Error("sin sesión");var r=await fetch(CFG.supabaseUrl+"/functions/v1/pedido-voz",{method:"POST",headers:{"Authorization":"Bearer "+s.access_token,"apikey":CFG.supabaseAnonKey,"Content-Type":"application/json"},body:JSON.stringify(Object.assign({},p,{stream:true}))});if(!r.ok||!r.body){var d=null;try{d=await r.json()}catch(e){}throw new Error((d&&d.error)||("IA "+r.status))}var rd=r.body.getReader(),dec=new TextDecoder(),buf="",fin=null;var lin=function(l){if(!l.trim())return;var o;try{o=JSON.parse(l)}catch(e){return}if(o.t==="text"){onText&&onText(o.d)}else if(o.t==="final")fin=o;else if(o.t==="error")fin={error:o.error}};for(;;){var x=await rd.read();if(x.done)break;buf+=dec.decode(x.value,{stream:true});var ls=buf.split("\n");buf=ls.pop();ls.forEach(lin)}lin(buf);if(!fin)throw new Error("respuesta incompleta");if(fin.error)throw new Error(fin.error);return fin},
@@ -1046,10 +1046,10 @@ function start(){
 
 // ---------------- Pestañas ----------------
 var TABS_AG=[["inicio","Inicio","home"],["nuevo","Nuevo pedido","plus"],["altas","Clientes nuevos","user"]];   // ALTA_CLIENTE: pestaña altas
-function tabsOf(){if(!isOficina)return TABS_AG;var t=[["validar","Pedidos","box"],["nuevo","Nuevo","plus"],["altas","Altas","user"]/*ALTA_CLIENTE*/];if(isAdmin)t.push(["comisiones","Comisiones","chart"]);t.push(["crm","CRM","phone"]);   /* v61: Llamadas dins CRM (sub-secció Trucades) */t.push(["gastos","Gastos","ticket"]);/*GASTOS*/if(KP_OK)t.push(["kpis","KPIs","target"]);if(KP_OK)t.push(["compres","Compres","ship"]);if(TQ_OK)t.push(["tasques","Automatitzacions","bolt"]);if(AV_OK)t.push(["avisos","Avisos","bell"]);if(FL_OK)t.push(["fils","Fils","fils"]);if(VD_OK)t.push(["vendes","Facturació","euro"]);if(AC_OK)t.push(["accessos","Accessos","user"]);return t}
+function tabsOf(){if(!isOficina)return TABS_AG;var t=[["validar","Pedidos","box"],["nuevo","Nuevo","plus"],["altas","Altas","user"]/*ALTA_CLIENTE*/];if(isAdmin)t.push(["comisiones","Comisiones","chart"]);t.push(["crm","CRM","phone"]);   /* v61: Llamadas dins CRM (sub-secció Trucades) */t.push(["gastos","Gastos","ticket"]);/*GASTOS*/if(KP_OK)t.push(["kpis","KPIs","target"]);if(KP_OK)t.push(["compres","Compres","ship"]);if(KP_OK)t.push(["minut","Carlett en 1 minuto","chart"]);if(TQ_OK)t.push(["tasques","Automatitzacions","bolt"]);if(AV_OK)t.push(["avisos","Avisos","bell"]);if(FL_OK)t.push(["fils","Fils","fils"]);if(VD_OK)t.push(["vendes","Facturació","euro"]);if(AC_OK)t.push(["accessos","Accessos","user"]);return t}
 var view="";
 // v61 (Albert 06/12): menú en ordre fix; a la fila de baix les parts de direcció (Facturació, KPIs, Accessos, Avisos). Les pestanyes que arriben més tard també es reordenen (MutationObserver).
-var NAV_ORD=["inicio","validar","nuevo","altas","comisiones","crm","gastos","tasques","fils","vendes","kpis","compres","accessos","avisos"],NAV_DIR={vendes:1,kpis:1,compres:1,accessos:1,avisos:1};
+var NAV_ORD=["inicio","validar","nuevo","altas","comisiones","crm","gastos","tasques","fils","vendes","kpis","compres","minut","accessos","avisos"],NAV_DIR={vendes:1,kpis:1,compres:1,minut:1,accessos:1,avisos:1};
 // v61 (Albert): una sola pestanya CRM amb dues parts: Trucades (abans «Llamadas», tota l'oficina) i Correus (CRM d'info@, només direcció)
 var CRM_SUB="",CRM_HASH0=location.hash;
 function crmSubBar(){var on=isDir&&CR_OK;["pTrucades","pCrm"].forEach(function(id){var sec=$(id);if(!sec)return;var bar=sec.querySelector(".crm-seg");
@@ -1065,7 +1065,7 @@ function dirPop(){var old=document.querySelector(".dir-pop");if(old){old._tanca(
   var fora=function(e){if(!p.contains(e.target)&&!db.contains(e.target))tanca()};
   var tecla=function(e){if(e.key==="Escape"){tanca();db.focus();return}var bs=[].slice.call(p.querySelectorAll("button")),i=bs.indexOf(document.activeElement);if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();var j=i<0?0:(i+(e.key==="ArrowDown"?1:-1)+bs.length)%bs.length;bs[j].focus()}};
   Array.prototype.forEach.call(nav.querySelectorAll("button.is-dir"),function(b){var v=b.dataset.v,o=el("button",v===view?"on":null);o.type="button";o.setAttribute("role","menuitem");if(v===view)o.setAttribute("aria-current","page");
-    o.appendChild(svgI({vendes:"euro",kpis:"target",compres:"ship",accessos:"user",avisos:"bell"}[v]||"dots"));var sp=b.querySelector("span:not(.count)");o.appendChild(el("span","t",sp?sp.textContent:v));
+    o.appendChild(svgI({vendes:"euro",kpis:"target",compres:"ship",minut:"chart",accessos:"user",avisos:"bell"}[v]||"dots"));var sp=b.querySelector("span:not(.count)");o.appendChild(el("span","t",sp?sp.textContent:v));
     var c=b.querySelector(".count");if(c&&!c.hidden)o.appendChild(el("span","count",c.textContent));
     o.addEventListener("click",function(){tanca();go(v)});p.appendChild(o)});
   p._tanca=tanca;document.body.appendChild(p);var r=db.getBoundingClientRect(),w=p.offsetWidth||230;
@@ -1073,7 +1073,7 @@ function dirPop(){var old=document.querySelector(".dir-pop");if(old){old._tanca(
   setTimeout(function(){if(!p.parentNode)return;document.addEventListener("mousedown",fora,true);document.addEventListener("keydown",tecla);window.addEventListener("resize",tanca);window.addEventListener("scroll",tanca,true)},0);
   var on=p.querySelector("button.on")||p.querySelector("button");if(on)on.focus()}function dirSheet(){var nav=$("tabs"),body=vdSheet("Direcció",null),l=el("div","dir-ls");body.appendChild(l);
   Array.prototype.forEach.call(nav.querySelectorAll("button.is-dir"),function(b){var v=b.dataset.v,o=el("button",v===view?"on":null);o.type="button";
-    o.appendChild(svgI({vendes:"euro",kpis:"target",compres:"ship",accessos:"user",avisos:"bell"}[v]||"dots"));var sp=b.querySelector("span:not(.count)");o.appendChild(el("span",null,sp?sp.textContent:v));
+    o.appendChild(svgI({vendes:"euro",kpis:"target",compres:"ship",minut:"chart",accessos:"user",avisos:"bell"}[v]||"dots"));var sp=b.querySelector("span:not(.count)");o.appendChild(el("span",null,sp?sp.textContent:v));
     var c=b.querySelector(".count");if(c&&!c.hidden)o.appendChild(el("span","count",c.textContent));
     o.addEventListener("click",function(){var x=body.parentNode&&body.parentNode.querySelector(".tc");if(x)x.click();go(v)});l.appendChild(o)})}
 function navOrdre(){var nav=$("tabs");if(!nav)return;var bs=[].filter.call(nav.children,function(b){return b.tagName==="BUTTON"&&!b.classList.contains("tab-dir")});
@@ -1104,7 +1104,7 @@ function go(v){var dpo=document.querySelector(".dir-pop");if(dpo&&dpo._tanca)dpo
   if(v==="crm"&&!(isDir&&CR_OK))v="trucades";   // v61: CRM › Correus només direcció; la resta, CRM › Trucades
   var ok=tabsOf().some(function(t){return t[0]===v})||(v==="trucades"&&isOficina);if(!ok)v=isOficina?"validar":"inicio";
   view=v;if(v==="trucades"||v==="crm"){CRM_SUB=v;crmSubBar()}
-  ["inicio","nuevo","validar","altas"/*ALTA_CLIENTE*/,"trucades","gastos"/*GASTOS*/,"comisiones","tasques","avisos","fils","vendes","accessos","crm","kpis","compres"].forEach(function(x){$("p"+x.charAt(0).toUpperCase()+x.slice(1)).hidden=x!==v});
+  ["inicio","nuevo","validar","altas"/*ALTA_CLIENTE*/,"trucades","gastos"/*GASTOS*/,"comisiones","tasques","avisos","fils","vendes","accessos","crm","kpis","compres","minut"].forEach(function(x){$("p"+x.charAt(0).toUpperCase()+x.slice(1)).hidden=x!==v});
   Array.prototype.forEach.call($("tabs").children,function(b){if(b.tagName==="BUTTON")b.setAttribute("aria-selected",String(b.dataset.v===v||(b.dataset.v==="crm"&&v==="trucades")||(b.dataset.v==="direccio"&&!!NAV_DIR[v])))});
   
   $("barPedido").hidden=v!=="nuevo";
@@ -1900,7 +1900,8 @@ function initKPIs(){
       var ref=nav.querySelector('[data-v="crm"]')||nav.querySelector('[data-v="trucades"]');if(ref&&ref.nextSibling)nav.insertBefore(b,ref.nextSibling);else nav.appendChild(b);
     }
     if(!nav.querySelector('[data-v="compres"]')){var bc=el("button");bc.type="button";bc.setAttribute("role","tab");bc.dataset.v="compres";bc.appendChild(svgI("ship"));bc.appendChild(el("span",null,"Compres"));bc.addEventListener("click",function(){go("compres")});var kb=nav.querySelector('[data-v="kpis"]');if(kb&&kb.nextSibling)nav.insertBefore(bc,kb.nextSibling);else nav.appendChild(bc)}   // v73
-    if(location.hash==="#kpis"||TQ_HASH0==="#kpis")go("kpis");else if(location.hash==="#compres"||TQ_HASH0==="#compres")go("compres");else if(view==="kpis")renderKPIs();else if(view==="compres")renderCompres();
+    if(!nav.querySelector('[data-v="minut"]')){var bm=el("button");bm.type="button";bm.setAttribute("role","tab");bm.dataset.v="minut";bm.appendChild(svgI("chart"));bm.appendChild(el("span",null,"Carlett en 1 minuto"));bm.addEventListener("click",function(){go("minut")});var cb=nav.querySelector('[data-v="compres"]');if(cb&&cb.nextSibling)nav.insertBefore(bm,cb.nextSibling);else nav.appendChild(bm)}   // v93
+    if(location.hash==="#kpis"||TQ_HASH0==="#kpis")go("kpis");else if(location.hash==="#compres"||TQ_HASH0==="#compres")go("compres");else if(location.hash==="#minut"||TQ_HASH0==="#minut")go("minut");else if(view==="kpis")renderKPIs();else if(view==="compres")renderCompres();else if(view==="minut")renderMinut();
   }).catch(function(e){console.error(e)});
 }
 function kpReload(){return Promise.all([api.kpis(),api.kpisHist?api.kpisHist().catch(function(){return []}):[]]).then(function(r){KP=r[0]||[];KPH={};(r[1]||[]).forEach(function(h){(KPH[h.kpi_id]=KPH[h.kpi_id]||[]).push(h)});renderKPIs()})}
@@ -2020,6 +2021,28 @@ function cpGrafPag(ks){var mx=Math.max.apply(null,[1].concat(ks.map(function(x){
   var ns="http://www.w3.org/2000/svg",W=ks.length*70,svg=document.createElementNS(ns,"svg");svg.setAttribute("viewBox","0 0 "+W+" 170");svg.setAttribute("width","100%");svg.setAttribute("class","cp-svg");svg.style.maxWidth=Math.max(420,W)+"px";
   ks.forEach(function(x,i){var hh=120*x.e/mx,r=document.createElementNS(ns,"rect");r.setAttribute("x",i*70+12);r.setAttribute("y",135-hh);r.setAttribute("width",46);r.setAttribute("height",Math.max(1,hh));r.setAttribute("rx",3);r.setAttribute("fill",CP_SEM[x.s]||"#2f6fdf");svg.appendChild(r);
     [[130-hh,cpN(x.e/1000)+"k"],[152,x.k]].forEach(function(q){var t=document.createElementNS(ns,"text");t.setAttribute("x",i*70+35);t.setAttribute("y",q[0]);t.setAttribute("text-anchor","middle");t.textContent=q[1];svg.appendChild(t)})});return svg}
+/* v93 (projecte DELSOL; Albert 17/12/2026 «VULL EL MATEIX QUE ENVIES JA PER MAIL»: imatge + text del correu; abans CRM 16:55 «VOLDRIEM QUE SORTIS EL MATEIX QUE REBEM PER MAIL» + «VES POSANT AMB DATA TOTS ELS CARLETTS EN UN MINUTO A PARTIR DE L'ULTIM REBUT»):
+   Direcció › Carlett en 1 minuto. Només la imatge del correu, per data (la més nova a dalt i oberta). Dades: cmi_kpis periode «minut» (RLS es_direccio(),
+   el puja IA\delsol\minut_app\minut_app.ps1 des dels Elements enviats d'acardona@). Només es carrega en obrir l'apartat; mai es desa enlloc. */
+var MN=null,MN_T=0;
+function mnData(s){s=String(s||"");var m=s.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);return m?m[3]+"/"+m[2]+"/"+m[1]+" "+m[4]+":"+m[5]:s}
+function mnGran(src,alt){var o=el("div");o.setAttribute("role","dialog");o.setAttribute("aria-label",alt);o.style.cssText="position:fixed;inset:0;z-index:9999;background:rgba(10,14,25,.92);overflow:auto;-webkit-overflow-scrolling:touch";
+  var x=el("button",null,"✕ Tancar");x.type="button";x.style.cssText="position:fixed;top:calc(10px + env(safe-area-inset-top));right:10px;z-index:1;padding:10px 14px;border-radius:10px;border:0;background:#fff;color:#111;font:600 15px system-ui;box-shadow:0 2px 10px rgba(0,0,0,.3)";
+  var im=el("img");im.src=src;im.alt=alt;im.style.cssText="display:block;width:1400px;max-width:none;margin:0 auto";
+  var tk=function(e){if(e.key==="Escape")tanca()};var tanca=function(){document.removeEventListener("keydown",tk);if(o.parentNode)o.parentNode.removeChild(o)};
+  x.onclick=tanca;document.addEventListener("keydown",tk);o.appendChild(x);o.appendChild(im);document.body.appendChild(o);x.focus()}
+function renderMinut(){var box=$("mnBox");if(!box)return;box.textContent="";
+  if(!isDir){MN=null;return}
+  if(MN!==null&&Date.now()-MN_T>600000)MN=null;
+  if(MN===null){box.appendChild(el("p","cm-msg","Carregant…"));var fi=function(r){MN=(r&&r[0]&&r[0].dades)||false;MN_T=Date.now();if(view==="minut")renderMinut()};
+    (api.minut?api.minut():Promise.resolve([])).then(fi).catch(function(e){console.error(e);fi(null);MN_T=Date.now()-540000});return}
+  var L=(MN&&Array.isArray(MN.items)?MN.items:[]).filter(function(x){return x&&x.img}).sort(function(a,b){return String(b.data).localeCompare(String(a.data))});
+  if(!L.length){var e=el("div","kp-empty");e.appendChild(el("div","i","📊"));e.appendChild(el("h3",null,"Encara no n'hi ha cap"));e.appendChild(el("p",null,"Cada «Carlett en 1 minuto» que s'enviï per correu sortirà aquí, amb la data."));box.appendChild(e);return}
+  L.forEach(function(x,i){var d=el("details");d.open=i===0;d.style.cssText="margin:0 0 12px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--fg);overflow:hidden";
+    var s=el("summary");s.style.cssText="cursor:pointer;padding:14px 16px;font-weight:600;font-size:16px";s.appendChild(el("span",null,mnData(x.data)+(x.periode?" · "+x.periode:"")));d.appendChild(s);
+    var w=el("div");w.style.cssText="padding:0 8px 8px";var im=el("img");im.alt="Carlett en 1 minuto · "+mnData(x.data);im.loading=i===0?"eager":"lazy";im.decoding="async";im.src=x.img;
+    im.style.cssText="display:block;width:100%;max-width:1100px;height:auto;margin:0 auto;border-radius:10px;cursor:zoom-in";im.title="Toca per ampliar";
+    im.addEventListener("click",function(){mnGran(x.img,im.alt)});w.appendChild(im);if(x.text){var tx=el("div");tx.style.cssText="max-width:1100px;margin:12px auto 4px;padding:12px 14px;border-radius:10px;background:var(--surface-2);color:var(--fg);white-space:pre-wrap;font-size:15px;line-height:1.5";tx.textContent=String(x.text);w.appendChild(tx)}d.appendChild(w);box.appendChild(d)})}
 function renderCompres(){var box=$("cpBox");if(!box)return;box.textContent="";
   if(!isDir){CP=null;return}
   if(CP!==null&&Date.now()-CP_T>600000)CP=null;
@@ -2507,7 +2530,7 @@ function renderCRM(){
 // ---------------- ACCESSOS (Albert 02/12/2026: «totes les opcions, 1,2,3,4»): registre de cada accés, alertes, tancar sessió i bloquejar. Només DIRECCIÓ ----------------
 // L'app apunta: login, obertura (com a molt 1 cop cada 30 min per aparell) i login_fallit, via la funció «registre-acces» (la IP la posa el servidor).
 // La ciutat/país els omple el PC amb la base DB-IP (fora de línia). Tancar sessió: perfiles.sessio_revocada_at; l'app ho mira en obrir-se i cada 3 min.
-var AC=[],AC_PERF=[],AC_OK=false,AC_US={},AC_CONF={},AC_F={u:"",d:"7"},AC_V="v91";
+var AC=[],AC_PERF=[],AC_OK=false,AC_US={},AC_CONF={},AC_F={u:"",d:"7"},AC_V="v93";
 function acSb(){return api&&api.sb?api.sb:null}
 function acAparell(){try{var a=localStorage.getItem("crAparell");if(!a){a=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():(Date.now().toString(36)+Math.random().toString(36).slice(2));localStorage.setItem("crAparell",a)}return a}catch(e){return null}}
 function acInfo(){var u=navigator.userAgent||"";var mob=/Mobi|Android|iPhone|iPad/i.test(u);
@@ -3145,7 +3168,7 @@ function render(){
   if(view==="fils")renderFils();
   if(view==="vendes")renderVendes();
   if(view==="accessos")renderAccessos();
-  if(view==="crm")renderCRM();if(view==="kpis"&&!(KP_MODE==="cmi"&&CM))renderKPIs();if(view==="compres"&&(!CP||Date.now()-CP_T>600000))renderCompres();
+  if(view==="crm")renderCRM();if(view==="kpis"&&!(KP_MODE==="cmi"&&CM))renderKPIs();if(view==="compres"&&(!CP||Date.now()-CP_T>600000))renderCompres();if(view==="minut"&&(!MN||Date.now()-MN_T>600000))renderMinut();
 }
 function mesActual(p){var d=new Date(p.creado),n=new Date();return d.getMonth()===n.getMonth()&&d.getFullYear()===n.getFullYear()}
 function nombreCli(p){var c=p.clientes||CLI.find(function(x){return x.codigo===p.cliente_codigo})||{};return c.nombre_com||c.nombre||("Cliente "+p.cliente_codigo)}
