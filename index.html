@@ -2533,7 +2533,7 @@ function renderCRM(){
 // ---------------- ACCESSOS (Albert 02/12/2026: «totes les opcions, 1,2,3,4»): registre de cada accés, alertes, tancar sessió i bloquejar. Només DIRECCIÓ ----------------
 // L'app apunta: login, obertura (com a molt 1 cop cada 30 min per aparell) i login_fallit, via la funció «registre-acces» (la IP la posa el servidor).
 // La ciutat/país els omple el PC amb la base DB-IP (fora de línia). Tancar sessió: perfiles.sessio_revocada_at; l'app ho mira en obrir-se i cada 3 min.
-var AC=[],AC_PERF=[],AC_OK=false,AC_US={},AC_CONF={},AC_F={u:"",d:"7"},AC_V="v96";
+var AC=[],AC_PERF=[],AC_OK=false,AC_US={},AC_CONF={},AC_F={u:"",d:"7"},AC_V="v97";
 function acSb(){return api&&api.sb?api.sb:null}
 function acAparell(){try{var a=localStorage.getItem("crAparell");if(!a){a=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():(Date.now().toString(36)+Math.random().toString(36).slice(2));localStorage.setItem("crAparell",a)}return a}catch(e){return null}}
 function acInfo(){var u=navigator.userAgent||"";var mob=/Mobi|Android|iPhone|iPad/i.test(u);
@@ -3876,8 +3876,8 @@ function drawLines(){
 var SERVIR_ARA=true;    // s'encén amb l'activació (el PC encara no fa albarans de comandes sense línies)   // botó «Enviar ahora lo que hay» (Albert/Aracely). Necessita schema_v31.
 var TX_COL={S1:"#6e6e73",S2:"#c0283f",S3:"#bfe0f0",S4:"#e6dfcf",S5:"#3f8a6e",S6:"#2b5c99"};
 // v92 (Albert 17/12/2026, targeta «Sí, automàtic + llista diària»): CANVI DE BOSSA AUTOMÀTIC als pedidos nous (creats des de TX_AUTO_DES)
-// i BOSSES EXCLOSES (p.ex. SG900P-S3, tèxtil Ice de l'ASSIST tacat). Han de ser iguals que canvi_textil_config.json del PC.
-var TX_AUTO_DES="2026-12-19T11:48:00+01:00",TX_EXCL=["SG900P-S3"],TX_SG={LETT800M:"SG800",LETT800P:"SG800P",LETT800:"SG800",LETT900P:"SG900P",LETT830:"SG830",LETT910:"SG910",LETT710:"SG710"};
+// i BOSSES EXCLOSES (p.ex. TX_EXCL=["SG900P-S3"]; buida des del 19/12/2026, Albert: la bossa Ice tacada ja no hi és). Han de ser iguals que canvi_textil_config.json del PC.
+var TX_AUTO_DES="2026-12-19T11:48:00+01:00",TX_EXCL=[],TX_SG={LETT800M:"SG800",LETT800P:"SG800P",LETT800:"SG800",LETT900P:"SG900P",LETT830:"SG830",LETT910:"SG910",LETT710:"SG710"};
 function txDe(k){var m=String(k||"").toUpperCase().match(/^(LETT800M|LETT800P|LETT800|LETT900P|LETT830|LETT910|LETT710)-(S\d)$/);return m?TX_SG[m[1]]+"-"+m[2]:null}
 function txAutoPed(creado){if(!TX_AUTO_DES)return false;if(!creado)return true;var a=new Date(creado),b=new Date(TX_AUTO_DES);return !(a<b)}
 function cvRaw(p){var j=p&&p.canvis_textil;if(typeof j==="string"){try{j=JSON.parse(j)}catch(e){j=null}}return (j||[]).filter(function(x){return x&&x.articulo})}
