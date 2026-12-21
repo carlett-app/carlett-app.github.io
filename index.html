@@ -2567,7 +2567,7 @@ function renderCRM(){
 // ---------------- ACCESSOS (Albert 02/12/2026: «totes les opcions, 1,2,3,4»): registre de cada accés, alertes, tancar sessió i bloquejar. Només DIRECCIÓ ----------------
 // L'app apunta: login, obertura (com a molt 1 cop cada 30 min per aparell) i login_fallit, via la funció «registre-acces» (la IP la posa el servidor).
 // La ciutat/país els omple el PC amb la base DB-IP (fora de línia). Tancar sessió: perfiles.sessio_revocada_at; l'app ho mira en obrir-se i cada 3 min.
-var AC=[],AC_PERF=[],AC_OK=false,AC_US={},AC_CONF={},AC_F={u:"",d:"7"},AC_V="v99";
+var AC=[],AC_PERF=[],AC_OK=false,AC_US={},AC_CONF={},AC_F={u:"",d:"7"},AC_V="v100";
 function acSb(){return api&&api.sb?api.sb:null}
 function acAparell(){try{var a=localStorage.getItem("crAparell");if(!a){a=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():(Date.now().toString(36)+Math.random().toString(36).slice(2));localStorage.setItem("crAparell",a)}return a}catch(e){return null}}
 function acInfo(){var u=navigator.userAgent||"";var mob=/Mobi|Android|iPhone|iPad/i.test(u);
@@ -3933,9 +3933,11 @@ function txPendCalc(pp,ob){var SS={},BF={},DD={},enL={};(pp||[]).forEach(functio
   Object.keys(STK).forEach(function(k){if(txDe(k))SS[k]=Math.max(0,DD[k])});
   Object.keys(SS).forEach(function(k){var tx=txDe(k);if(!(tx in BF))BF[tx]=TX_EXCL.indexOf(tx)>=0?0:(STK[tx]?DD[tx]:0);if(DD[k]<0)BF[tx]+=DD[k]});
   PED.forEach(function(p){if(["pendiente","validado","en_proceso"].indexOf(p.estado)<0)return;cvRaw(p).forEach(function(x){var k=String(x.articulo).toUpperCase(),tx=txDe(k);if(!tx)return;var u=+x.unidades||0;if(tx in BF)BF[tx]-=u;var d=txDon(SS,k);if(d)SS[d]=Math.max(0,SS[d]-u)})});
+  // v100 (21/12/2026, 1a comanda real 155): les línies que una comanda de l'app en curs ja s'emporta (pendientes_afegits) no surten a la llista (FactuSOL les té obertes fins a l'albarà)
+  var EC={};PED.forEach(function(p){if(["pendiente","validado","en_proceso"].indexOf(p.estado)<0)return;var j=p.pendientes_afegits;if(typeof j==="string"){try{j=JSON.parse(j)}catch(e){j=null}}(Array.isArray(j)?j:(j?[j]:[])).forEach(function(g){if(!g)return;var ls=g.lineas;(Array.isArray(ls)?ls:(ls?[ls]:[])).forEach(function(l){if(!l)return;var kc=g.serie+"-"+g.numero+"|"+String(l.articulo||"").trim().toUpperCase();EC[kc]=(EC[kc]||0)+(+l.unidades||0)})})});
   var out=[];(pp||[]).slice().sort(function(a,b){var fa=a.fecha||"",fb=b.fecha||"";return fa<fb?-1:fa>fb?1:(+a.numero)-(+b.numero)}).forEach(function(x){var fil=[];
     (x.fs_pendientes_lineas||[]).filter(function(l){return +l.pendientes>0}).sort(function(a,b){return a.pos-b.pos}).forEach(function(l){var k=String(l.articulo_codigo||"").toUpperCase(),tx=txDe(k);if(!tx)return;
-      var u=+l.pendientes,a=Math.min(u,SS[k]||0);SS[k]=(SS[k]||0)-a;var t=0,dons={};
+      var u=+l.pendientes,kc=x.serie+"-"+x.numero+"|"+k;if(EC[kc]>0){var tr=Math.min(u,EC[kc]);u-=tr;EC[kc]-=tr}if(u<=0)return;var a=Math.min(u,SS[k]||0);SS[k]=(SS[k]||0)-a;var t=0,dons={};
       while(t<u-a&&(BF[tx]||0)>=1){var d=txDon(SS,k);if(!d)break;SS[d]--;BF[tx]--;t++;dons[d]=(dons[d]||0)+1}
       if(t>0)fil.push({k:k,u:u,s:a,t:t,no:u-a-t,dons:dons})});
     if(fil.length)out.push({x:x,fil:fil})});
